@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base href="/">
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Dashboard | Nobir Hossen Admin</title>
+  <link rel="icon" href="/assets/nobir-favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/assets/nobir-favicon.png"><rect width=%22100%22 height=%22100%22 rx=%2225%22 fill=%22%23ff6b00%22/><text y=%2272%22 x=%2226%22 font-size=%2262%22 font-family=%22sans-serif%22 font-weight=%22900%22 fill=%22white%22>N</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Outfit:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="admin.css" />
+  <link rel="stylesheet" href="admin-premium-2026.css?v=20260903" />
+  <link rel="stylesheet" href="admin-new-version.css?v=3">
+<link rel="stylesheet" href="admin-publishing.css?v=20260908"></head>
+<body>
+  <div class="adm-shell">
+    <aside class="adm-side" id="side"></aside>
+    <main class="adm-main">
+      <div class="adm-top">
+        <div style="display:flex;align-items:center;gap:14px;">
+          <button class="adm-burger" id="burger" aria-label="Menu"><i data-lucide="menu"></i></button>
+          <div><h1>Overview</h1><div class="sub" id="hello">Welcome back</div></div>
+        </div>
+        <span class="pill" id="connPill"><i data-lucide="loader" style="width:14px;height:14px;"></i> Checking…</span>
+      </div>
+      <div class="adm-body">
+        <div class="stat-grid">
+          <div class="stat"><div class="top"><span>Total Users</span><i data-lucide="users"></i></div><div class="n" id="cProfiles">-</div></div>
+          <div class="stat"><div class="top"><span>Total Leads</span><i data-lucide="inbox"></i></div><div class="n" id="cLeads">-</div></div>
+          <div class="stat"><div class="top"><span>Enrollments</span><i data-lucide="user-check"></i></div><div class="n" id="cEnroll">-</div></div>
+          <div class="stat"><div class="top"><span>Courses</span><i data-lucide="graduation-cap"></i></div><div class="n" id="cCourses">-</div></div>
+        </div>
+        <div class="stat-grid">
+          <div class="stat"><div class="top"><span>Blog Posts</span><i data-lucide="pen-line"></i></div><div class="n" id="cBlogs">-</div></div>
+          <div class="stat"><div class="top"><span>Work Projects</span><i data-lucide="briefcase-business"></i></div><div class="n" id="cWork">-</div></div>
+          <div class="stat"><div class="top"><span>Products</span><i data-lucide="package"></i></div><div class="n" id="cProducts">-</div></div>
+          <div class="stat"><div class="top"><span>Lessons</span><i data-lucide="play-circle"></i></div><div class="n" id="cLessons">-</div></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:20px;" id="cols">
+          <div class="panel"><h2>Recent activity</h2><div class="recent" id="recent"><p class="t-sub">Loading…</p></div></div>
+          <div class="panel"><h2>Quick actions</h2>
+            <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px;">
+              <a class="btn btn-g" href="blogs.html" style="justify-content:flex-start;"><i data-lucide="pen-line" style="width:16px;height:16px;"></i> Write a blog</a>
+              <a class="btn btn-g" href="work.html" style="justify-content:flex-start;"><i data-lucide="briefcase-business" style="width:16px;height:16px;"></i> Add portfolio work</a>
+              <a class="btn btn-g" href="products.html" style="justify-content:flex-start;"><i data-lucide="package" style="width:16px;height:16px;"></i> Add a product</a>
+              <a class="btn btn-g" href="courses.html" style="justify-content:flex-start;"><i data-lucide="graduation-cap" style="width:16px;height:16px;"></i> Build a course</a>
+              <a class="btn btn-g" href="leads.html" style="justify-content:flex-start;"><i data-lucide="inbox" style="width:16px;height:16px;"></i> Review leads</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/vendor/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script>if(!window.supabase){document.write('<script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"><\/script>');}</script>
+  <script src="js/supabase.js"></script><script src="js/auth.js"></script><script src="admin-core.js"></script>
+  <script>
+  AC.init({active:'overview'}).then(function(p){ if(!p) return;
+    document.getElementById('hello').textContent='Welcome back, '+((p.full_name||p.email||'Admin').split(' ')[0])+'.';
+    var pill=document.getElementById('connPill'); pill.innerHTML='<i data-lucide="check" style="width:14px;height:14px;"></i> Connected';
+    pill.style.background='rgba(16,185,129,.1)'; pill.style.color='#0a7c4a'; pill.style.borderColor='rgba(16,185,129,.25)'; AC.icons();
+    function c(t,id){ AC.count(t).then(function(r){ var el=document.getElementById(id); if(el) el.textContent=r.error?'-':(r.count==null?0:r.count); }); }
+    c('profiles','cProfiles'); c('leads','cLeads'); c('nh_student_enrollments','cEnroll'); c('courses','cCourses');
+    c('blogs','cBlogs'); c('portfolio_items','cWork'); c('products','cProducts'); c('course_lessons','cLessons');
+
+    // recent activity = latest leads + enrollments + blogs, merged
+    Promise.all([
+      AC.sb.from('leads').select('name,email,created_at').order('created_at',{ascending:false}).limit(6),
+      AC.sb.from('nh_student_enrollments').select('enrolled_at, courses(title)').order('enrolled_at',{ascending:false}).limit(6),
+      AC.sb.from('blogs').select('title,updated_at,status').order('updated_at',{ascending:false}).limit(6)
+    ]).then(function(res){
+      var items=[];
+      (res[0].data||[]).forEach(function(l){ items.push({t:new Date(l.created_at),ic:'inbox',h:'New lead',s:(l.name||l.email||'')}); });
+      (res[1].data||[]).forEach(function(e){ items.push({t:new Date(e.enrolled_at),ic:'user-check',h:'Enrollment',s:(e.courses?e.courses.title:'')+' · '+(e.email||'')}); });
+      (res[2].data||[]).forEach(function(b){ items.push({t:new Date(b.updated_at),ic:'pen-line',h:'Blog '+(b.status==='published'?'published':'updated'),s:b.title}); });
+      items.sort(function(a,b){ return b.t-a.t; });
+      var box=document.getElementById('recent');
+      if(!items.length){ box.innerHTML='<p class="t-sub">No activity yet.</p>'; return; }
+      box.innerHTML=items.slice(0,8).map(function(i){ return '<div class="r"><span class="ric"><i data-lucide="'+i.ic+'"></i></span><div class="rt"><b>'+AC.esc(i.h)+'</b> · '+AC.esc(i.s)+'</div><div class="rd">'+AC.fmtDate(i.t)+'</div></div>'; }).join(''); AC.icons();
+    });
+  });
+  </script>
+
+<script src="js/maintenance.js?v=20260906"></script></body>
+</html>

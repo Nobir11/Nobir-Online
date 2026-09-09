@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base href="/">
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Landing Pages | Nobir Hossen Admin</title>
+  <link rel="icon" href="/assets/nobir-favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/assets/nobir-favicon.png"><rect width=%22100%22 height=%22100%22 rx=%2225%22 fill=%22%23ff6b00%22/><text y=%2272%22 x=%2226%22 font-size=%2262%22 font-family=%22sans-serif%22 font-weight=%22900%22 fill=%22white%22>N</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Outfit:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="admin.css" />
+  <link rel="stylesheet" href="admin-premium-2026.css?v=20260903" />
+  <link rel="stylesheet" href="admin-new-version.css?v=3">
+<link rel="stylesheet" href="admin-publishing.css?v=20260908"></head>
+<body>
+  <div class="adm-shell">
+    <aside class="adm-side" id="side"></aside>
+    <main class="adm-main">
+      <div class="adm-top">
+        <div style="display:flex;align-items:center;gap:14px;">
+          <button class="adm-burger" id="burger" aria-label="Menu"><i data-lucide="menu"></i></button>
+          <div><h1>Landing Pages</h1><div class="sub">Publish a static landing page or a PDF from one place</div></div>
+        </div>
+        <button class="btn btn-p btn-sm" id="newBtn"><i data-lucide="plus" style="width:16px;height:16px;"></i> Add Landing Page</button>
+      </div>
+      <div class="adm-body">
+        <div class="page-info">ZIP: one static HTML page with its CSS, JavaScript and images. PDF: a document reading page. Maximum 20 MB upload. No server code. Uploaded page scripts run separately from your main website sign-in.</div>
+        <div class="toolbar">
+          <div class="search"><i data-lucide="search"></i><input id="q" placeholder="Search pages..."></div>
+          <select id="fStatus"><option value="">All status</option><option value="published">Published</option><option value="draft">Draft</option><option value="archived">Archived</option></select>
+          <div class="spacer"></div>
+        </div>
+        <div class="tbl-wrap"><table class="tbl">
+          <thead><tr><th>Page</th><th class="hide-sm">Format</th><th>Status</th><th class="hide-sm">Updated</th><th>Actions</th></tr></thead>
+          <tbody id="rows"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody>
+        </table></div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/vendor/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script>if(!window.supabase){document.write('<script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"><\/script>');}</script>
+  <script src="js/supabase.js"></script><script src="js/auth.js"></script><script src="admin-core.js"></script>
+  <script src="vendor/jszip.min.js"></script>
+  <script src="js/page-package.js"></script>
+  <script src="js/pages.js"></script>
+<script src="js/maintenance.js?v=20260906"></script></body>
+</html>

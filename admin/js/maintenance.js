@@ -1,0 +1,34 @@
+(function(){
+'use strict';
+const tables=['nh_testimonials','blogs','products','courses','course_modules','course_lessons','course_lesson_content','portfolio_items','portfolio_assets','landing_pages','nv_site_settings','leads','profiles','media_assets','enrollments','nh_student_enrollments','nh_student_progress','nh_student_notes','site_visits','admin_user_directory'];
+const mapping={blogs:'blogs',work:'portfolio_items',courses:'courses',products:'products',pages:'landing_pages'};
+const page=(location.pathname.split('/').filter(Boolean).pop()||'index').replace(/\.html$/,'');
+const entity=mapping[page];
+function download(name,data,type='application/json'){const url=URL.createObjectURL(new Blob([data],{type}));const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+async function all(table){if(table==='admin_user_directory'){const r=await AC.sb.rpc('nh_admin_student_directory');if(r.error)throw r.error;return r.data;}if(table==='site_visits'){let rows=[];for(let offset=0;;offset+=500){const r=await AC.sb.rpc('nh_admin_export_visits',{p_offset:offset});if(r.error)throw r.error;rows.push(...r.data);if(r.data.length<500)return rows;}}let rows=[],offset=0;const key=table==='nv_site_settings'?'key':table==='course_lesson_content'||table==='nh_student_progress'||table==='nh_student_notes'?'lesson_id':table==='nh_student_enrollments'?'course_id':'id';for(;;){let q=AC.sb.from(table).select('*').order(key);if(table.startsWith('nh_student_'))q=q.order('user_id');const r=await q.range(offset,offset+499);if(r.error)throw r.error;rows.push(...r.data);if(r.data.length<500)return rows;offset+=500;}}
+function csv(rows){const keys=[...new Set(rows.flatMap(Object.keys))];const cell=value=>{let v=value==null?'':typeof value==='object'?JSON.stringify(value):String(value);if(/^[\s]*[=+@\-\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';};return '\ufeff'+[keys.map(cell).join(','),...rows.map(r=>keys.map(k=>cell(r[k])).join(','))].join('\r\n');}
+async function backup(){const result={format:'nobir-data-backup-v1',exported_at:new Date().toISOString(),project:window.SUPABASE_CONFIG.url,tables:{},errors:{},note:'Data and media references. Download media files separately. Auth passwords and provider settings are not included.'};for(const t of tables){try{result.tables[t]=await all(t);}catch(e){result.errors[t]=e.message;}}download('NOBIR-DATA-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(result,null,2));if(Object.keys(result.errors).length)throw Error('Backup downloaded with missing tables: '+Object.keys(result.errors).join(', ')+'. See errors in the JSON.');return result;}
+async function deleteRecord(table,id,title){
+ if(!await AC.confirm('Permanently delete “'+title+'”? This cannot be undone. Related project assets, course lessons, enrollments, progress and notes may be deleted too. Shared uploaded files remain in Media. Download a backup first if needed.'))return;
+ const r=await AC.sb.rpc('nh_delete_content',{p_table:table,p_id:id});if(r.error)throw Error(r.error.message+' Run UPDATE-PREMIUM-2026.sql if this function is missing.');
+ AC.toast('Permanently deleted');await bump();location.reload();
+}
+async function bump(){const r=await AC.sb.rpc('nh_refresh_public');if(r.error)throw r.error;return r.data;}
+async function filesZip(bucket,status){
+ if(!window.JSZip)throw Error('ZIP library did not load. Reload this page.');
+ const zip=new JSZip(),entries=[];let size=0;
+ async function walk(prefix){let offset=0;for(;;){const r=await AC.sb.storage.from(bucket).list(prefix,{limit:100,offset,sortBy:{column:'name',order:'asc'}});if(r.error)throw r.error;for(const f of r.data){const path=prefix?prefix+'/'+f.name:f.name;if(!f.id)await walk(path);else {size+=Number(f.metadata?.size||0);if(size>150*1024*1024)throw Error('This bucket exceeds the 150 MB browser backup limit. Download large files individually from Media or Supabase Storage. No files were removed.');entries.push(path);}}if(r.data.length<100)break;offset+=100;}}
+ status.textContent='Reading file list…';await walk('');let i=0,actual=0;
+ for(const path of entries){status.textContent='Downloading '+(++i)+' of '+entries.length+' files…';const r=await AC.sb.storage.from(bucket).download(path);if(r.error)throw Error('Could not download '+path+': '+r.error.message);actual+=r.data.size;if(actual>150*1024*1024)throw Error('File backup exceeds 150 MB. Download files individually.');zip.file(path,await r.data.arrayBuffer());}
+ zip.file('BACKUP-MANIFEST.json',JSON.stringify({bucket,files:entries,exported_at:new Date().toISOString()},null,2));const blob=await zip.generateAsync({type:'blob',compression:'STORE'});download('NOBIR-'+bucket+'-FILES.zip',blob,'application/zip');status.textContent=entries.length+' files downloaded.';
+}
+function mount(){
+ const nav=document.querySelector('.adm-nav');if(!nav||nav.querySelector('[data-maintenance]'))return;
+ const a=document.createElement('a');a.href='maintenance.html';a.dataset.maintenance='';a.innerHTML='<i data-lucide="settings-2"></i> Backup & Maintenance';nav.append(a);
+ const toolbar=document.querySelector('.toolbar');if(entity&&toolbar){const b=document.createElement('button');b.type='button';b.className='btn btn-g btn-sm';b.textContent='Export CSV';b.onclick=async()=>{b.disabled=true;try{download('NOBIR-'+entity+'.csv',csv(await all(entity)),'text/csv;charset=utf-8');}catch(e){AC.toast(e.message,'err');}finally{b.disabled=false;}};toolbar.append(b);}
+ if(entity){const rows=document.getElementById('rows');if(rows){const add=()=>rows.querySelectorAll('[data-archive]').forEach(a=>{if(a.parentElement.querySelector('[data-permanent-delete]'))return;const b=document.createElement('button');b.type='button';b.className='btn-icon danger-delete';b.dataset.permanentDelete=a.dataset.archive;b.setAttribute('aria-label','Permanently delete');b.title='Permanently delete';b.innerHTML='<i data-lucide="trash-2"></i>';a.after(b);});new MutationObserver(()=>{add();AC.icons();}).observe(rows,{childList:true});add();rows.addEventListener('click',async e=>{const b=e.target.closest('[data-permanent-delete]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();b.disabled=true;try{await deleteRecord(entity,b.dataset.permanentDelete,b.closest('tr')?.querySelector('.t-title')?.textContent||'this item');}catch(err){AC.toast(err.message,'err');}finally{b.disabled=false;}},true);}}
+ AC.icons();
+}
+let mounted=false;const observer=new MutationObserver(()=>{if(!mounted&&document.querySelector('.adm-nav')){mounted=true;mount();observer.disconnect();}});observer.observe(document.body,{childList:true,subtree:true});if(document.querySelector('.adm-nav')){mounted=true;mount();observer.disconnect();}
+window.NHMaintenance={all,backup,filesZip,bump,download,csv};
+})();

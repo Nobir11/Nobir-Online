@@ -1,0 +1,39 @@
+{
+  "changed": [
+    "js/maintenance.js",
+    "profile.html",
+    "products.html",
+    "blogs.html",
+    "FINAL-UPDATE-STEPS-BN.md",
+    "pages.html",
+    "accept-invite.html",
+    "admin-core.js",
+    "courses.html",
+    "START-HERE.html",
+    "README.md",
+    "maintenance.html",
+    "index.html",
+    "login.html",
+    "leads.html",
+    "users.html",
+    "DEPLOYMENT-CHECKLIST.md",
+    "media.html",
+    "DEPLOYMENT-GUIDE-BN.md",
+    "work.html",
+    "update-password.html"
+  ],
+  "removed": [
+    "js/analytics-dashboard.js"
+  ],
+  "added": [
+    "START-HERE-BN.md",
+    "testimonials.html",
+    "admin-publishing.css",
+    "js/testimonials.js",
+    "js/publishing-fields.js",
+    "release-notes/PREVIOUS-CLIENT-VOICES.html",
+    "assets/nobir-favicon.png",
+    "assets/nobir-favicon.ico",
+    "supabase/UPDATE-PUBLISHING-2026-09-08.sql"
+  ]
+}

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base href="/">
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Leads | Nobir Hossen Admin</title>
+  <link rel="icon" href="/assets/nobir-favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/assets/nobir-favicon.png"><rect width=%22100%22 height=%22100%22 rx=%2225%22 fill=%22%23ff6b00%22/><text y=%2272%22 x=%2226%22 font-size=%2262%22 font-family=%22sans-serif%22 font-weight=%22900%22 fill=%22white%22>N</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Outfit:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="admin.css" />
+  <link rel="stylesheet" href="admin-premium-2026.css?v=20260903" />
+  <link rel="stylesheet" href="admin-new-version.css?v=3">
+<link rel="stylesheet" href="admin-publishing.css?v=20260908"></head>
+<body>
+  <div class="adm-shell">
+    <aside class="adm-side" id="side"></aside>
+    <main class="adm-main">
+      <div class="adm-top">
+        <div style="display:flex;align-items:center;gap:14px;">
+          <button class="adm-burger" id="burger" aria-label="Menu"><i data-lucide="menu"></i></button>
+          <div><h1>Leads</h1><div class="sub">Captured from every form on the site</div></div>
+        </div>
+        <button class="btn btn-g btn-sm" id="exportBtn"><i data-lucide="download" style="width:15px;height:15px;"></i> Export CSV</button>
+      </div>
+      <div class="adm-body">
+        <div class="stat-grid" id="pipe"></div>
+        <div class="toolbar">
+          <div class="search"><i data-lucide="search"></i><input id="q" placeholder="Search name or email…"></div>
+          <select id="fStatus"><option value="">All status</option><option>new</option><option>contacted</option><option>qualified</option><option>converted</option><option>archived</option></select>
+          <select id="fSource"><option value="">All sources</option><option value="contact_form">Contact form</option><option value="newsletter">Newsletter</option><option value="enrollment">Enrollment</option><option value="course_gate">Course gate</option><option value="product_form">Product form</option></select>
+          <div class="spacer"></div>
+        </div>
+        <div class="tbl-wrap"><table class="tbl">
+          <thead><tr><th>Name</th><th>Email</th><th class="hide-sm">Source</th><th>Status</th><th class="hide-sm">Date</th><th></th></tr></thead>
+          <tbody id="rows"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
+        </table></div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/vendor/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script>if(!window.supabase){document.write('<script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"><\/script>');}</script>
+  <script src="js/supabase.js"></script><script src="js/auth.js"></script><script src="admin-core.js"></script>
+  <script>
+  AC.init({active:'leads'}).then(function(p){ if(!p) return; load(); });
+  var rowsEl=document.getElementById('rows'), data=[];
+  var STATUSES=['new','contacted','qualified','converted'];
+  function srcLabel(s){ return ({contact_form:'Contact form',newsletter:'Newsletter',enrollment:'Enrollment',course_gate:'Course gate',product_form:'Product form'})[s]||(s||'-'); }
+  function pipe(){
+    var box=document.getElementById('pipe');
+    box.innerHTML=STATUSES.map(function(s){ var n=data.filter(function(l){return l.status===s;}).length;
+      return '<div class="stat"><div class="top"><span>'+s+'</span><i data-lucide="circle-dot"></i></div><div class="n">'+n+'</div></div>'; }).join(''); AC.icons();
+  }
+  function render(){
+    var q=document.getElementById('q').value.toLowerCase(), fs=document.getElementById('fStatus').value, fc=document.getElementById('fSource').value;
+    var list=data.filter(function(l){ return (!fs||l.status===fs)&&(!fc||l.source===fc)&&(!q||(l.name||'').toLowerCase().indexOf(q)>=0||(l.email||'').toLowerCase().indexOf(q)>=0); });
+    if(!list.length){ rowsEl.innerHTML='<tr><td colspan="6" class="empty"><i data-lucide="inbox"></i><div>No leads yet. They appear here as forms are submitted.</div></td></tr>'; AC.icons(); return; }
+    rowsEl.innerHTML=list.map(function(l){
+      return '<tr><td class="t-title">'+AC.esc(l.name||'-')+'</td><td class="t-sub">'+AC.esc(l.email||'')+'</td><td class="hide-sm">'+AC.esc(srcLabel(l.source))+'</td>'+
+        '<td><select data-st="'+l.id+'" class="rolesel"><option value="new"'+(l.status==='new'?' selected':'')+'>New</option><option value="contacted"'+(l.status==='contacted'?' selected':'')+'>Contacted</option><option value="qualified"'+(l.status==='qualified'?' selected':'')+'>Qualified</option><option value="converted"'+(l.status==='converted'?' selected':'')+'>Converted</option><option value="archived"'+(l.status==='archived'?' selected':'')+'>Archived</option></select></td>'+
+        '<td class="hide-sm">'+AC.fmtDate(l.created_at)+'</td>'+
+        '<td><div class="row-actions"><button class="btn-icon" data-view="'+l.id+'"><i data-lucide="eye"></i></button><button class="btn-icon" data-del="'+l.id+'"><i data-lucide="trash-2"></i></button></div></td></tr>';
+    }).join(''); AC.icons();
+  }
+  function load(){ AC.list('leads',{order:'created_at',asc:false}).then(function(r){ if(r.error) AC.toast(r.error.message,'err'); data=r.data||[]; pipe(); render(); }); }
+  document.getElementById('q').addEventListener('input',AC.debounce(render,200));
+  document.getElementById('fStatus').addEventListener('change',render);
+  document.getElementById('fSource').addEventListener('change',render);
+  rowsEl.addEventListener('change',function(e){ var st=e.target.closest('[data-st]'); if(st){ AC.update('leads',st.getAttribute('data-st'),{status:st.value}).then(function(r){ if(r.error) return AC.toast(r.error.message,'err'); var l=data.filter(function(x){return x.id===st.getAttribute('data-st');})[0]; if(l) l.status=st.value; pipe(); AC.toast('Lead marked '+st.value); }); } });
+  rowsEl.addEventListener('click',function(e){
+    var v=e.target.closest('[data-view]'),d=e.target.closest('[data-del]');
+    if(v){ var l=data.filter(function(x){return x.id===v.getAttribute('data-view');})[0];
+      AC.openEditor({ title:l.name||'Lead', saveLabel:'Close',
+        body:'<div class="f"><label>Email</label><div class="t-sub"><a href="mailto:'+AC.esc(l.email)+'" style="color:var(--p)">'+AC.esc(l.email)+'</a></div></div>'+
+          '<div class="f"><label>Source</label><div class="t-sub">'+AC.esc(srcLabel(l.source))+'</div></div>'+
+          '<div class="f"><label>Received</label><div class="t-sub">'+AC.fmtDateTime(l.created_at)+'</div></div>'+
+          '<div class="f"><label>Message</label><div class="t-sub" style="white-space:pre-wrap;">'+AC.esc(l.message||'-')+'</div></div>'+
+          '<div class="f"><label>Extra data</label><pre class="t-sub" style="white-space:pre-wrap;background:var(--bg);padding:10px;border-radius:8px;">'+AC.esc(JSON.stringify(l.meta||{},null,2))+'</pre></div>',
+        onSave:function(){ return true; } }); }
+    if(d){ var ld=data.filter(function(x){return x.id===d.getAttribute('data-del');})[0]; AC.confirm('Delete this lead?').then(function(ok){ if(!ok) return; AC.remove('leads',ld.id).then(function(r){ if(r.error) return AC.toast(r.error.message,'err'); AC.toast('Lead deleted'); load(); }); }); }
+  });
+  document.getElementById('exportBtn').addEventListener('click',async function(){try{NHMaintenance.download('NOBIR-leads.csv',NHMaintenance.csv(await NHMaintenance.all('leads')),'text/csv;charset=utf-8');}catch(e){AC.toast(e.message,'err');}});
+  </script>
+<script src="js/maintenance.js?v=20260906"></script></body>
+</html>

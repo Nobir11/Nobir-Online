@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /learn
+Disallow: /admin/
+Disallow: /account
+Sitemap: https://nobirstrategy.online/sitemap.xml

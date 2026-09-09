@@ -1,0 +1,27 @@
+/*
+  Cache-Control: public, max-age=0, must-revalidate
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://gqsvmezrpvcstugbivud.supabase.co wss://gqsvmezrpvcstugbivud.supabase.co https://formspree.io; frame-src 'self' https: blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://formspree.io; frame-ancestors 'self'; upgrade-insecure-requests
+
+/assets/*
+  Cache-Control: public, max-age=86400, must-revalidate
+
+/p/*
+  Cache-Control: no-store
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https: blob:; style-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https: wss:; frame-src 'self' https: blob:; object-src 'none'; base-uri https:; form-action https:; frame-ancestors 'self'; upgrade-insecure-requests
+
+/page.html
+  Cache-Control: no-store
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https: blob:; style-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https: wss:; frame-src 'self' https: blob:; object-src 'none'; base-uri https:; form-action https:; frame-ancestors 'self'; upgrade-insecure-requests
+
+/dashboard*
+  X-Robots-Tag: noindex, nofollow
+/learn*
+  X-Robots-Tag: noindex, nofollow
+
+/account*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store

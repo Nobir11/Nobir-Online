@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base href="/">
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Media | Nobir Hossen Admin</title>
+  <link rel="icon" href="/assets/nobir-favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/assets/nobir-favicon.png"><rect width=%22100%22 height=%22100%22 rx=%2225%22 fill=%22%23ff6b00%22/><text y=%2272%22 x=%2226%22 font-size=%2262%22 font-family=%22sans-serif%22 font-weight=%22900%22 fill=%22white%22>N</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Outfit:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="admin.css" />
+  <link rel="stylesheet" href="admin-premium-2026.css?v=20260903" />
+  <link rel="stylesheet" href="admin-new-version.css?v=3">
+<link rel="stylesheet" href="admin-publishing.css?v=20260908"></head>
+<body>
+  <div class="adm-shell">
+    <aside class="adm-side" id="side"></aside>
+    <main class="adm-main">
+      <div class="adm-top">
+        <div style="display:flex;align-items:center;gap:14px;">
+          <button class="adm-burger" id="burger" aria-label="Menu"><i data-lucide="menu"></i></button>
+          <div><h1>Media Library</h1><div class="sub">Images and files in the uploads bucket</div></div>
+        </div>
+      </div>
+      <div class="adm-body">
+        <div class="dropzone" id="drop"><i data-lucide="upload-cloud"></i><div><b>Drop files here</b> or click to upload</div>
+          <input type="file" id="file" multiple style="display:none;"></div>
+        <div class="toolbar" style="margin-top:18px;">
+          <div class="search"><i data-lucide="search"></i><input id="q" placeholder="Search files…"></div>
+          <select id="fFolder"><option value="">All folders</option></select>
+          <input type="text" id="folderInput" placeholder="upload to folder (optional)" style="padding:10px 12px;border:1px solid var(--line-2);border-radius:10px;font-size:.88rem;">
+          <div class="spacer"></div>
+        </div>
+        <div id="grid"><p class="t-sub">Loading…</p></div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/vendor/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script>if(!window.supabase){document.write('<script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"><\/script>');}</script>
+  <script src="js/supabase.js"></script><script src="js/auth.js"></script><script src="admin-core.js"></script>
+  <script>
+  AC.init({active:'media'}).then(function(p){ if(!p) return; load(); });
+  var gridEl=document.getElementById('grid'), data=[];
+  function isImg(m){ return (m.mime_type||'').indexOf('image')===0; }
+  function render(){
+    var q=document.getElementById('q').value.toLowerCase(), ff=document.getElementById('fFolder').value;
+    var list=data.filter(function(m){ return (!ff||m.folder===ff)&&(!q||(m.filename||'').toLowerCase().indexOf(q)>=0); });
+    if(!list.length){ gridEl.innerHTML='<div class="empty"><i data-lucide="image"></i><div>No files. Upload some above.</div></div>'; AC.icons(); return; }
+    gridEl.className='media-grid';
+    gridEl.innerHTML=list.map(function(m){
+      var thumb=isImg(m)?'<img src="'+AC.esc(m.url)+'" alt="" loading="lazy">':'<i data-lucide="file-text" class="fileico"></i>';
+      var kb=m.size_bytes?Math.round(m.size_bytes/1024)+' KB':'';
+      return '<div class="media-item" data-url="'+AC.esc(m.url)+'" data-id="'+m.id+'" data-path="'+AC.esc(m.path)+'" title="Click to copy URL"><div class="mthumb">'+thumb+'</div><div class="minfo"><div class="mname">'+AC.esc(m.filename||m.path)+'</div><div class="mmeta">'+(m.folder?AC.esc(m.folder)+' · ':'')+kb+'</div></div></div>';
+    }).join(''); AC.icons();
+  }
+  function folders(){
+    var set={}; data.forEach(function(m){ if(m.folder) set[m.folder]=1; });
+    var sel=document.getElementById('fFolder'); var cur=sel.value;
+    sel.innerHTML='<option value="">All folders</option>'+Object.keys(set).sort().map(function(f){ return '<option value="'+AC.esc(f)+'">'+AC.esc(f)+'</option>'; }).join('');
+    sel.value=cur;
+  }
+  function load(){ AC.list('media_assets',{order:'created_at',asc:false}).then(function(r){ if(r.error) AC.toast(r.error.message,'err'); data=r.data||[]; folders(); render(); }); }
+  document.getElementById('q').addEventListener('input',AC.debounce(render,200));
+  document.getElementById('fFolder').addEventListener('change',render);
+
+  // upload
+  var drop=document.getElementById('drop'), fileInput=document.getElementById('file');
+  drop.addEventListener('click',function(){ fileInput.click(); });
+  fileInput.addEventListener('change',function(e){ handle(e.target.files); fileInput.value=''; });
+  ['dragover','dragenter'].forEach(function(ev){ drop.addEventListener(ev,function(e){ e.preventDefault(); drop.classList.add('drag'); }); });
+  ['dragleave','drop'].forEach(function(ev){ drop.addEventListener(ev,function(e){ e.preventDefault(); drop.classList.remove('drag'); }); });
+  drop.addEventListener('drop',function(e){ if(e.dataTransfer&&e.dataTransfer.files) handle(e.dataTransfer.files); });
+  function handle(files){
+    var folder=document.getElementById('folderInput').value.trim();
+    var arr=Array.prototype.slice.call(files); if(!arr.length) return;
+    AC.toast('Uploading '+arr.length+' file(s)…','info');
+    Promise.all(arr.map(function(f){ return AC.uploadFile(f,folder).catch(function(err){ AC.toast(f.name+': '+(err.message||'failed'),'err'); return null; }); }))
+      .then(function(){ AC.toast('Upload complete'); load(); });
+  }
+
+  // click to copy / delete
+  gridEl.addEventListener('click',function(e){
+    var item=e.target.closest('.media-item'); if(!item) return;
+    var url=item.getAttribute('data-url'), id=item.getAttribute('data-id'), path=item.getAttribute('data-path');
+    var m=data.filter(function(x){return x.id===id;})[0];
+    AC.openEditor({ title:m.filename||'Asset', saveLabel:'Close',
+      body:(isImg(m)?'<div class="f"><img src="'+AC.esc(url)+'" style="width:100%;border-radius:10px;border:1px solid var(--line);"></div>':'')+
+        '<div class="f"><label>Public URL</label><input type="text" value="'+AC.esc(url)+'" readonly onclick="this.select()"></div>'+
+        '<div class="f"><label>Path</label><div class="t-sub">'+AC.esc(path)+'</div></div>'+
+        '<div class="f"><button type="button" class="btn btn-g" id="copyU"><i data-lucide="copy" style="width:15px;height:15px;"></i> Copy URL</button></div>'+
+        '<div class="f"><button type="button" class="btn btn-danger" id="delA"><i data-lucide="trash-2" style="width:15px;height:15px;"></i> Delete file</button></div>',
+      onReady:function(form){
+        form.querySelector('#copyU').addEventListener('click',function(){ navigator.clipboard.writeText(url).then(function(){ AC.toast('URL copied'); }); });
+        const dl=document.createElement('button');dl.type='button';dl.className='btn btn-g';dl.textContent='Download original';form.querySelector('#copyU').after(dl);dl.onclick=async()=>{dl.disabled=true;try{const r=await AC.sb.storage.from(m.bucket||window.SUPABASE_CONFIG.bucket).download(path);if(r.error)throw r.error;NHMaintenance.download(m.filename||path.split('/').pop(),r.data,m.mime_type||'application/octet-stream');}catch(e){AC.toast(e.message,'err');}finally{dl.disabled=false;}};
+        form.querySelector('#delA').addEventListener('click',async function(){
+          const btn=this;btn.disabled=true;
+          try{const references=await AC.sb.rpc('nh_media_references',{p_url:url,p_path:path});if(references.error)throw references.error;
+          if(Object.keys(references.data||{}).length)throw Error('This file is still used in '+Object.keys(references.data).join(', ')+'. Remove those references first.');
+          if(!await AC.confirm('Delete this file permanently? No current CMS references were found. External links and older exports may still use it.'))return;
+          const r=await AC.sb.storage.from(m.bucket||window.SUPABASE_CONFIG.bucket).remove([path]);if(r.error)throw r.error;
+          const row=await AC.remove('media_assets',id);if(row.error)throw Error('File removed, but metadata cleanup failed: '+row.error.message);
+          AC.toast('File deleted');AC.closeDrawer(true);load();
+          }catch(e){AC.toast(e.message,'err');}finally{btn.disabled=false;}
+        });
+      },
+      onSave:function(){ return true; }
+    });
+  });
+  </script>
+<script src="js/maintenance.js?v=20260906"></script></body>
+</html>

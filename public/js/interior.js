@@ -1,0 +1,20 @@
+(function(){
+'use strict';
+const ready=fn=>document.readyState==='loading'?document.addEventListener('DOMContentLoaded',fn):fn();
+ready(()=>{
+ const grid=document.querySelector('[data-product-grid]');
+ if(grid){
+  const search=document.getElementById('productSearch'),category=document.getElementById('productCategory'),access=document.getElementById('productAccess'),sort=document.getElementById('productSort'),count=document.getElementById('productCount');
+  let cards=[];grid.addEventListener('click',e=>{if(e.target.closest('a,button'))return;const c=e.target.closest('.book');if(c)location.href='product.html?slug='+encodeURIComponent(c.dataset.productSlug||'');});
+  function refresh(){cards=Array.from(grid.querySelectorAll('.book'));if(!cards.length){count.textContent='0 resources available';return;}const old=category.value,cats=[...new Set(cards.map(c=>c.querySelector('.post-cat')?.textContent.trim()).filter(Boolean))].sort();category.replaceChildren(new Option('All categories',''),...cats.map(c=>new Option(c,c)));category.value=cats.includes(old)?old:'';render();}
+  function price(c){const p=c.dataset.price;if(p!=null)return Number(p)||0;const txt=c.querySelector('.book-price')?.textContent||'';return /free/i.test(txt)?0:Number((txt.match(/[\d.]+/)||['0'])[0]);}
+  function render(){const q=search.value.trim().toLowerCase();let n=0;const sorted=cards.slice().sort((a,b)=>sort.value==='price-asc'?price(a)-price(b):sort.value==='price-desc'?price(b)-price(a):sort.value==='title'?(a.querySelector('h3')?.textContent||'').localeCompare(b.querySelector('h3')?.textContent||''):cards.indexOf(a)-cards.indexOf(b));
+   observer.disconnect();sorted.forEach(c=>{const cat=c.querySelector('.post-cat')?.textContent.trim()||'';c.hidden=!!((q&&!c.textContent.toLowerCase().includes(q))||(category.value&&cat!==category.value)||(access.value==='free'&&price(c)>0)||(access.value==='paid'&&price(c)===0));if(!c.hidden)n++;});grid.replaceChildren();grid.classList.add('catalog-stack');const groups=new Map();sorted.forEach(c=>{const label=c.dataset.section||'Digital resources';if(!groups.has(label))groups.set(label,[]);groups.get(label).push(c);});let index=0;groups.forEach((list,label)=>{const section=document.createElement('section');section.className='collection-section';section.hidden=list.every(c=>c.hidden);const head=document.createElement('header');head.className='collection-heading';const number=document.createElement('span');number.className='collection-number';number.textContent=String(++index).padStart(2,'0');const h=document.createElement('h3');h.textContent=label;const total=document.createElement('span');total.textContent=list.filter(c=>!c.hidden).length+' resources';head.append(number,h,total);const nested=document.createElement('div');nested.className='vault-grid';list.forEach(c=>{c.style.cursor='pointer';nested.append(c);});section.append(head,nested);grid.append(section);});observer.observe(grid,{childList:true});count.textContent=n+' resource'+(n===1?'':'s')+(n?' available':' found. Try a different search.');}
+  const observer=new MutationObserver(refresh);[search,category,access,sort].forEach(el=>el.addEventListener(el===search?'input':'change',render));refresh();observer.observe(grid,{childList:true});
+ }
+ const service=new URLSearchParams(location.search).get('service');const goals=document.getElementById('goal');if(service&&goals){const option=new Option('Discuss '+service.replace(/-/g,' '),'Discuss '+service.replace(/-/g,' '),true,true);goals.append(option);}
+ document.querySelectorAll('.service-detail').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)history.replaceState(null,'','#'+d.parentElement.id);}));
+ if(location.hash){const node=document.getElementById(location.hash.slice(1));const detail=node?.querySelector('.service-detail');if(detail)detail.open=true;}
+ document.querySelectorAll('.faq-q').forEach(b=>{b.setAttribute('aria-expanded','false');b.addEventListener('click',()=>b.setAttribute('aria-expanded',String(b.closest('.faq-item').classList.contains('open'))));});
+});
+})();

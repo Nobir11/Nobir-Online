@@ -1,0 +1,12 @@
+{
+  "name": "nobir-hossen-portfolio",
+  "version": "2.0.0",
+  "description": "Multi-page, SEO-friendly portfolio for Nobir Hossen - AI-Powered Social Media Growth Strategist.",
+  "main": "index.html",
+  "scripts": {
+    "dev": "npx http-server ./ -p 5173 -o",
+    "start": "npx http-server ./ -p 5173"
+  },
+  "author": "Nobir Hossen",
+  "license": "MIT"
+}

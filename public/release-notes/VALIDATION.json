@@ -1,0 +1,30 @@
+{
+  "status": "passed",
+  "checks": 20,
+  "details": [
+    "All public/admin JavaScript and inline scripts compile",
+    "Free badge occurs once and both buttons fit independent action container",
+    "Discount derives from real prices and expired promotion is hidden",
+    "Section mapping and existing custom section names survive",
+    "Featured hero selection is deterministic and independent of store grouping",
+    "Admin preserves unknown metadata and collects new detail fields",
+    "Section controls are selects and retain previous custom selection",
+    "Filters/grouping activate when CMS cards arrive after page load",
+    "Dynamically rendered PDF opens in-page and restores state on close",
+    "Published article has initial content, one self canonical, index permission and valid schema",
+    "Blog list has crawlable article anchors in raw HTML",
+    "Dynamic sitemap retains static routes and contains article canonical and lastmod",
+    "Draft and scheduled content are not published by server renderer",
+    "Missing article returns a real 404",
+    "Backend failure is 503 with Retry-After, not a noindex page or soft 404",
+    "Sitemap failure does not serve an empty successful sitemap",
+    "Forced routes exist for all blog variants and sitemap",
+    "Analytics script removed and testimonials included in backups",
+    "Actual work editor saves added fields and preserves previous metadata",
+    "Actual products editor saves added fields and preserves previous metadata"
+  ],
+  "limits": [
+    "No authenticated production deployment or database migration was performed.",
+    "DOM checks are not visual browser QA."
+  ]
+}

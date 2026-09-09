@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base href="/">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Sign In | Nobir Hossen</title>
+  <link rel="icon" href="/assets/nobir-favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/assets/nobir-favicon.png"><rect width=%22100%22 height=%22100%22 rx=%2225%22 fill=%22%23ff6b00%22/><text y=%2272%22 x=%2226%22 font-size=%2262%22 font-family=%22sans-serif%22 font-weight=%22900%22 fill=%22white%22>N</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Outfit:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="admin.css" />
+  <link rel="stylesheet" href="admin-premium-2026.css?v=20260903" />
+  <link rel="stylesheet" href="admin-new-version.css?v=3">
+<link rel="stylesheet" href="admin-publishing.css?v=20260908"></head>
+<body>
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div class="brandrow"><span class="adm-mark">N</span><b>Nobir Hossen <span style="color:var(--p)">Admin</span></b></div>
+
+      <h1>Sign in</h1>
+      <p class="sub">Accounts are invite-only. Use the credentials you were given.</p>
+
+      <form id="authForm">
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" type="email" required autocomplete="email" placeholder="you@email.com" />
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" type="password" required autocomplete="current-password" placeholder="••••••••" />
+        </div>
+        <button class="btn btn-p" type="submit" id="submitBtn">Sign in</button>
+      </form>
+
+      <div class="msg" id="msg"></div>
+
+      <div class="auth-links">
+        <a id="forgot" href="#">Forgot password?</a>
+        <span class="t-sub" style="color:var(--muted);font-size:.82rem;">Need access? Ask an administrator.</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script>if(!window.supabase){document.write('<script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"><\/script>');}</script>
+  <script src="js/supabase.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+  (function(){
+    var $ = function(id){ return document.getElementById(id); };
+    var msg = $('msg');
+    function show(t, kind){ msg.textContent = t; msg.className = 'msg show ' + (kind||'err'); }
+    function hide(){ msg.className = 'msg'; }
+
+    // Already signed in as admin? go to the dashboard.
+    if (window.NHAuth) {
+      NHAuth.getProfile().then(function(res){
+        if (res && res.data && res.data.role === 'admin') location.replace('index.html');
+      });
+    }
+    if (new URLSearchParams(location.search).get('denied')) {
+      show('That account is not an admin. Sign in with an admin account, or ask the owner for access.', 'err');
+    }
+
+    $('authForm').addEventListener('submit', function(e){
+      e.preventDefault(); hide();
+      var email = $('email').value.trim(), pwd = $('password').value;
+      var btn = $('submitBtn'); btn.disabled = true; var orig = btn.textContent; btn.textContent = 'Please wait…';
+      var done = function(){ btn.disabled = false; btn.textContent = orig; };
+      NHAuth.signInEmail(email, pwd).then(function(res){
+        if (res.error){ done(); return show(res.error.message); }
+        // Route by role: admins -> dashboard; others -> back to the site.
+        NHAuth.getProfile().then(function(p){
+          done();
+          var role = p && p.data && p.data.role;
+          if (role === 'admin') location.replace('index.html');
+          else { show('You are signed in, but this area is for administrators. Redirecting…', 'ok'); setTimeout(function(){ location.replace('../academy.html'); }, 1400); }
+        });
+      });
+    });
+
+    $('forgot').addEventListener('click', function(e){
+      e.preventDefault(); hide();
+      var email = $('email').value.trim();
+      if (!email) return show('Enter your email above first, then click Forgot password.');
+      NHAuth.resetPassword(email).then(function(res){
+        if (res.error) return show(res.error.message);
+        show('Password reset link sent. Check your email.', 'ok');
+      });
+    });
+  })();
+  </script>
+</body>
+</html>
