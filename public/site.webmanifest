@@ -1,0 +1,16 @@
+{
+  "name": "Nobir Hossen - Growth OS",
+  "short_name": "Nobir Hossen",
+  "description": "AI-powered social media growth strategist for international brands.",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "background_color": "#050505",
+  "theme_color": "#ff6b00",
+  "icons": [
+    {
+      "src": "/assets/nobir-favicon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

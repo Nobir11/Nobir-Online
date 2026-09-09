@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base href="/">
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Courses | Nobir Hossen Admin</title>
+  <link rel="icon" href="/assets/nobir-favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/assets/nobir-favicon.png"><rect width=%22100%22 height=%22100%22 rx=%2225%22 fill=%22%23ff6b00%22/><text y=%2272%22 x=%2226%22 font-size=%2262%22 font-family=%22sans-serif%22 font-weight=%22900%22 fill=%22white%22>N</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Outfit:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="admin.css" />
+  <link rel="stylesheet" href="admin-premium-2026.css?v=20260903" />
+  <link rel="stylesheet" href="admin-new-version.css?v=3">
+<link rel="stylesheet" href="admin-publishing.css?v=20260908"></head>
+<body>
+  <div class="adm-shell">
+    <aside class="adm-side" id="side"></aside>
+    <main class="adm-main">
+      <div class="adm-top">
+        <div style="display:flex;align-items:center;gap:14px;">
+          <button class="adm-burger" id="burger" aria-label="Menu"><i data-lucide="menu"></i></button>
+          <div><h1 id="topTitle">Courses</h1><div class="sub" id="topSub">Courses, modules and lessons</div></div>
+        </div>
+        <button class="btn btn-p btn-sm" id="newBtn"><i data-lucide="plus" style="width:16px;height:16px;"></i> New Course</button>
+      </div>
+      <div class="adm-body">
+
+        <!-- LIST VIEW -->
+        <div id="listView"><div id="courseSummary" class="course-summary"></div>
+          <div class="toolbar"><div class="search"><i data-lucide="search"></i><input id="q" placeholder="Search courses…"></div><select id="courseStatus" aria-label="Course status"><option value="">All status</option><option value="published">Published</option><option value="draft">Draft</option><option value="archived">Archived</option></select><div class="spacer"></div></div>
+          <div class="tbl-wrap"><table class="tbl">
+            <thead><tr><th>Course</th><th class="hide-sm">Level</th><th>Access</th><th>Status</th><th></th></tr></thead>
+            <tbody id="rows"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody>
+          </table></div>
+        </div>
+
+        <!-- CURRICULUM VIEW -->
+        <div id="currView" style="display:none;">
+          <button class="btn btn-g btn-sm" id="backBtn" style="margin-bottom:16px;"><i data-lucide="arrow-left" style="width:15px;height:15px;"></i> Back to courses</button>
+          <div class="panel"><h2 id="currTitle">Curriculum</h2><p>Add modules and lessons. Every change saves immediately.</p></div>
+          <div id="mods"></div>
+          <button class="btn btn-g" id="addMod" style="width:auto;"><i data-lucide="plus" style="width:16px;height:16px;"></i> Add module</button>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <script src="/vendor/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script>if(!window.supabase){document.write('<script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"><\/script>');}</script>
+  <script src="js/supabase.js"></script><script src="js/auth.js"></script><script src="admin-core.js"></script>
+  <script>
+  AC.init({active:'courses'}).then(function(p){ if(!p) return; load(); });
+  var rowsEl=document.getElementById('rows'), data=[], current=null;
+
+  /* ---------- list ---------- */
+  function render(){
+    document.getElementById('courseSummary').innerHTML=['published','draft','archived'].map(function(s){return '<span><strong>'+data.filter(function(c){return c.status===s;}).length+'</strong> '+s+'</span>';}).join('');
+    var q=document.getElementById('q').value.toLowerCase(), fs=document.getElementById('courseStatus').value;
+    var list=data.filter(function(c){ return (!fs||c.status===fs)&&(!q||(c.title||'').toLowerCase().indexOf(q)>=0); });
+    if(!list.length){ rowsEl.innerHTML='<tr><td colspan="5" class="empty"><i data-lucide="graduation-cap"></i><div>No courses yet.</div></td></tr>'; AC.icons(); return; }
+    rowsEl.innerHTML=list.map(function(c){
+      return '<tr><td><div style="display:flex;align-items:center;gap:11px;"><div class="thumb-mark">'+AC.esc(c.mark||(c.title||'C').charAt(0))+'</div><div><div class="t-title">'+AC.esc(c.title)+(c.featured?' <i data-lucide="star" style="width:13px;height:13px;color:var(--p);fill:var(--p);"></i>':'')+'</div><div class="t-sub">/'+AC.esc(c.slug||'')+'</div></div></div></td>'+
+        '<td class="hide-sm">'+AC.esc(c.levelName||c.level||'-')+'</td><td><span class="badge2 b-'+(c.access==='free'?'free':'paid')+'">'+AC.esc(c.access||'free')+'</span></td><td><span class="badge2 b-'+c.status+'">'+c.status+'</span></td>'+
+        '<td><div class="row-actions"><button class="btn-icon" data-curr="'+c.id+'" title="Curriculum"><i data-lucide="list-tree"></i></button><button class="btn-icon" data-edit="'+c.id+'" title="Edit"><i data-lucide="pencil"></i></button><button class="btn-icon" data-archive="'+c.id+'" title="Archive"><i data-lucide="archive"></i></button></div></td></tr>';
+    }).join(''); AC.icons();
+  }
+  function load(){ AC.list('courses',{order:'sort_order',asc:true}).then(function(r){ if(r.error){rowsEl.innerHTML='<tr><td colspan="5" class="empty">Courses could not load. Please reload.</td></tr>';AC.toast(r.error.message,'err');return;} data=r.data||[]; render(); }); }
+  document.getElementById('courseStatus').addEventListener('change',render);
+  document.getElementById('q').addEventListener('input',AC.debounce(render,200));
+  document.getElementById('newBtn').addEventListener('click',function(){ editor(null); });
+  rowsEl.addEventListener('click',function(e){
+    var ed=e.target.closest('[data-edit]'),dl=e.target.closest('[data-archive]'),cu=e.target.closest('[data-curr]');
+    if(ed) editor(byId(ed.getAttribute('data-edit')));
+    if(cu) openCurriculum(byId(cu.getAttribute('data-curr')));
+    if(dl){ var c=byId(dl.getAttribute('data-archive')); AC.confirm('Archive “'+(c.title||'')+'”? Its modules and lessons will be preserved.').then(function(ok){ if(!ok) return; AC.update('courses',c.id,{status:'archived'}).then(function(r){ if(r.error) return AC.toast(r.error.message,'err'); AC.toast('Course archived'); load(); }); }); }
+  });
+  function byId(id){ return data.filter(function(x){return x.id===id;})[0]; }
+
+  /* ---------- course meta editor ---------- */
+  function editor(c){
+    c=c||{};
+    var lv=c.level||'all';
+    var body='<div class="f"><label>Title</label><input type="text" name="title" value="'+AC.esc(c.title||'')+'" required></div>'+
+      '<div class="f-row"><div class="f"><label>Slug</label><input type="text" name="slug" value="'+AC.esc(c.slug||'')+'"></div><div class="f"><label>Badge (2 letters)</label><input type="text" name="mark" maxlength="3" value="'+AC.esc(c.mark||'')+'"></div></div>'+
+      '<div class="f"><label>Tagline</label><input type="text" name="tagline" value="'+AC.esc(c.tagline||'')+'"></div>'+
+      '<div class="f"><label>Overview</label><textarea name="overview" style="min-height:90px;">'+AC.esc(c.overview||'')+'</textarea></div>'+
+      '<div class="f"><label>Course thumbnail / cover (16:9)</label><input type="file" id="courseCoverFile" accept="image/png,image/jpeg,image/webp"><p id="courseCoverStatus" class="hint">Upload an image or paste a URL below.</p><img id="courseCoverPreview" alt="Course cover preview" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px" src="'+AC.esc(c.cover_url||'')+'"><input type="url" name="cover_url" value="'+AC.esc(c.cover_url||'')+'" placeholder="Paste an image URL from Media"></div>' +
+      '<div class="f-row"><div class="f"><label>Category</label><input type="text" name="category" value="'+AC.esc(c.category||'')+'"></div><div class="f"><label>Duration</label><input type="text" name="duration" value="'+AC.esc(c.duration||'')+'" placeholder="4h 30m"></div></div>'+
+      '<div class="f-row"><div class="f"><label>Level</label><select name="level"><option value="beginner"'+(lv==='beginner'?' selected':'')+'>Beginner</option><option value="intermediate"'+(lv==='intermediate'?' selected':'')+'>Intermediate</option><option value="advanced"'+(lv==='advanced'?' selected':'')+'>Advanced</option><option value="all"'+(lv==='all'?' selected':'')+'>All levels</option></select></div>'+
+      '<div class="f"><label>Access</label><select name="access"><option value="free"'+(c.access==='free'||!c.access?' selected':'')+'>Free</option><option value="paid"'+(c.access==='paid'?' selected':'')+'>Paid</option><option value="members"'+(c.access==='members'?' selected':'')+'>Members</option></select></div></div>'+
+      '<div class="f-row"><div class="f"><label>Price ($)</label><input type="number" name="price" step="0.01" min="0" value="'+(c.price!=null?c.price:0)+'"></div><div class="f"><label>Original price ($)</label><input type="number" name="original_price" step="0.01" min="0" value="'+(c.original_price!=null?c.original_price:'')+'"></div></div>'+
+      '<div class="f"><label>Learning points (one per line)</label><textarea name="learn">'+AC.esc((c.learn||[]).join('\n'))+'</textarea></div><div class="f"><label>Who this course is for (one per line)</label><textarea name="audience">'+AC.esc((c.audience||[]).join('\n'))+'</textarea></div><div class="f"><label>Outcomes (one per line)</label><textarea name="outcomes">'+AC.esc((c.outcomes||[]).join('\n'))+'</textarea></div><div class="f"><label>Resources (JSON array)</label><textarea name="resources">'+AC.esc(JSON.stringify(c.resources||[],null,2))+'</textarea><p class="hint">Each resource can have title, type, icon and url. Example: [{"title":"Worksheet","type":"PDF","url":"https://..."}]</p></div>' +
+      '<div class="f-row"><div class="f"><label>Status</label><select name="status"><option value="draft"'+(c.status==='draft'||!c.status?' selected':'')+'>Draft</option><option value="published"'+(c.status==='published'?' selected':'')+'>Published</option><option value="archived"'+(c.status==='archived'?' selected':'')+'>Archived</option></select></div><div class="f"><label>Sort order</label><input type="number" name="sort_order" value="'+(c.sort_order||0)+'"></div></div>'+
+      '<div class="f"><div class="f-check"><input type="checkbox" id="feat" name="featured" '+(c.featured?'checked':'')+'><label for="feat">Featured course</label></div></div>'+
+      '<div class="f"><div class="f-check"><input type="checkbox" id="cert" name="certification" '+(c.certification!==false?'checked':'')+'><label for="cert">Offers certificate</label></div></div>';
+    AC.openEditor({ wide:true, title:c.id?'Edit Course':'New Course', body:body, saveLabel:c.id?'Save changes':'Create course',
+      onReady:function(form){ var t=form.querySelector('[name=title]'),s=form.querySelector('[name=slug]'); t.addEventListener('input',function(){ if(!s.value||s.dataset.auto){ s.value=AC.slugify(t.value); s.dataset.auto='1'; } }); s.addEventListener('input',function(){ s.dataset.auto=''; }); let uploading=false;const input=form.querySelector('#courseCoverFile');input.onchange=async()=>{const f=input.files[0];if(!f)return;const status=form.querySelector('#courseCoverStatus');const save=document.getElementById('ac-drawer-save');save.disabled=true;form.dataset.uploading='1';try{if(!/^image\/(png|jpeg|webp)$/.test(f.type)||f.size>5*1024*1024)throw Error('Use PNG, JPEG or WebP up to 5 MB.');status.textContent='Uploading cover…';const asset=await AC.uploadFile(f,'courses/covers');form.elements.cover_url.value=asset.url;form.querySelector('#courseCoverPreview').src=asset.url;AC.markDirty();status.textContent='Cover uploaded. Save the course to publish this change.';}catch(e){status.textContent=e.message;}finally{save.disabled=false;delete form.dataset.uploading;}};},
+      canClose:function(){return !document.getElementById('ac-drawer-form').dataset.uploading;},
+      onSave:function(v){
+        if(document.getElementById('ac-drawer-form').dataset.uploading)throw Error('Wait for the cover upload.');
+        if(!v.title){ AC.toast('Title required','err'); return false; }
+        let resources;try{resources=JSON.parse(v.resources||'[]');if(!Array.isArray(resources))throw Error();}catch(e){throw Error('Resources must be a valid JSON array.');}
+        var row={ title:v.title, slug:v.slug||AC.slugify(v.title), mark:(v.mark||'').toUpperCase()||null, tagline:v.tagline||null, overview:v.overview||null,
+          learn:v.learn.split(/\n/).map(x=>x.trim()).filter(Boolean),audience:v.audience.split(/\n/).map(x=>x.trim()).filter(Boolean),outcomes:v.outcomes.split(/\n/).map(x=>x.trim()).filter(Boolean),resources:resources,cover_url:v.cover_url||null, category:v.category||null, duration:v.duration||null, level:v.level, access:v.access, price:Number(v.price||0), original_price:v.original_price?Number(v.original_price):null,
+          status:v.status, sort_order:Number(v.sort_order||0), featured:!!v.featured, certification:!!v.certification };
+        var op=c.id?AC.update('courses',c.id,row):AC.insert('courses',row);
+        return op.then(function(r){ if(r.error){ AC.toast(r.error.message,'err'); return false; } AC.toast(c.id?'Course saved':'Course created'); load(); return true; });
+      }
+    });
+  }
+
+  /* ---------- curriculum builder (immediate save) ---------- */
+  function openCurriculum(c){
+    current=c;
+    document.getElementById('listView').style.display='none';
+    document.getElementById('currView').style.display='block';
+    document.getElementById('topTitle').textContent=c.title;
+    document.getElementById('topSub').textContent='Curriculum';
+    document.getElementById('currTitle').textContent='Curriculum · '+c.title;
+    loadMods();
+  }
+  document.getElementById('backBtn').addEventListener('click',function(){
+    document.getElementById('currView').style.display='none';
+    document.getElementById('listView').style.display='block';
+    document.getElementById('topTitle').textContent='Courses'; document.getElementById('topSub').textContent='Courses, modules and lessons';
+  });
+  function loadMods(){
+    var box=document.getElementById('mods'); box.innerHTML='<p class="t-sub">Loading…</p>';
+    AC.list('course_modules',{order:'position',asc:true,eq:{course_id:current.id}}).then(function(rm){
+      var mods=rm.data||[];
+      AC.list('course_lessons',{order:'position',asc:true,eq:{course_id:current.id}}).then(function(rl){
+        var lessons=rl.data||[];
+        if(!mods.length){ box.innerHTML='<div class="stub"><i data-lucide="layers"></i> No modules yet. Click “Add module”.</div>'; AC.icons(); return; }
+        box.innerHTML=mods.map(function(m){
+          var ls=lessons.filter(function(x){return x.module_id===m.id;});
+          var lis=ls.map(function(l){
+            return '<div class="les-item" data-les="'+l.id+'"><i data-lucide="'+(l.type==='download'?'download':l.type==='resource'?'link':'file-text')+'" style="width:15px;height:15px;color:var(--muted);"></i>'+
+              '<span style="flex:1;font-size:.86rem;">'+AC.esc(l.title)+(l.is_free?' <span class="badge2 b-free">Free</span>':'')+'</span>'+
+              '<span class="t-sub">'+AC.esc(l.duration||'')+'</span>'+
+              '<button class="btn-icon" data-lesedit="'+l.id+'"><i data-lucide="pencil"></i></button><button class="btn-icon" data-lesdel="'+l.id+'"><i data-lucide="trash-2"></i></button></div>';
+          }).join('')||'<div class="t-sub" style="padding:6px 0;">No lessons.</div>';
+          return '<div class="mod-block" data-mod="'+m.id+'"><div class="mh"><input value="'+AC.esc(m.title)+'" data-modtitle="'+m.id+'"><button class="btn-icon" data-lesadd="'+m.id+'" title="Add lesson"><i data-lucide="plus"></i></button><button class="btn-icon" data-moddel="'+m.id+'" title="Delete module"><i data-lucide="trash-2"></i></button></div><div class="les-list">'+lis+'</div></div>';
+        }).join(''); AC.icons();
+      });
+    });
+  }
+  document.getElementById('addMod').addEventListener('click',function(){
+    AC.list('course_modules',{eq:{course_id:current.id}}).then(function(r){ var pos=(r.data||[]).length;
+      AC.insert('course_modules',{course_id:current.id,title:'New module',position:pos}).then(function(){ AC.toast('Module added'); loadMods(); }); });
+  });
+  document.getElementById('mods').addEventListener('click',function(e){
+    var add=e.target.closest('[data-lesadd]'),md=e.target.closest('[data-moddel]'),le=e.target.closest('[data-lesedit]'),ld=e.target.closest('[data-lesdel]');
+    if(add) lessonEditor(add.getAttribute('data-lesadd'),null);
+    if(md){ var id=md.getAttribute('data-moddel'); AC.confirm('Delete this module and its lessons?').then(function(ok){ if(!ok) return; AC.sb.rpc('nh_delete_curriculum',{p_type:'module',p_id:id}).then(function(r){if(r.error)return AC.toast(r.error.message,'err'); AC.toast('Module deleted'); loadMods(); }); }); }
+    if(le) loadLessonThenEdit(le.getAttribute('data-lesedit'));
+    if(ld){ var lid=ld.getAttribute('data-lesdel'); AC.confirm('Delete this lesson?').then(function(ok){ if(!ok) return; AC.sb.rpc('nh_delete_curriculum',{p_type:'lesson',p_id:lid}).then(function(r){if(r.error)return AC.toast(r.error.message,'err'); AC.toast('Lesson deleted'); loadMods(); }); }); }
+  });
+  document.getElementById('mods').addEventListener('change',function(e){
+    var mt=e.target.closest('[data-modtitle]');
+    if(mt){ AC.update('course_modules',mt.getAttribute('data-modtitle'),{title:mt.value}).then(function(){ AC.toast('Module renamed'); }); }
+  });
+  function loadLessonThenEdit(id){ AC.sb.from('course_lessons').select('*').eq('id',id).single().then(function(r){
+    AC.sb.from('course_lesson_content').select('content').eq('lesson_id',id).single().then(function(rc){ var les=r.data||{}; les._content=(rc.data&&rc.data.content)||null; lessonEditor(les.module_id,les); }); }); }
+  function lessonEditor(moduleId,l){
+    l=l||{}; var ct=l._content||{}; var type=l.type||'text';
+    var body='<div class="f"><label>Lesson title</label><input type="text" name="title" value="'+AC.esc(l.title||'')+'" required></div>'+
+      '<div class="f-row"><div class="f"><label>Duration</label><input type="text" name="duration" value="'+AC.esc(l.duration||'')+'" placeholder="9 min"></div>'+
+      '<div class="f"><label>Type</label><select name="type"><option value="text"'+(type==='text'?' selected':'')+'>Text lesson</option><option value="resource"'+(type==='resource'?' selected':'')+'>Resource lesson</option><option value="download"'+(type==='download'?' selected':'')+'>Download lesson</option></select></div></div>'+
+      '<div class="f"><label>Summary</label><textarea name="summary" style="min-height:54px;">'+AC.esc(l.summary||'')+'</textarea></div>'+
+      '<div class="f"><label>Lesson content (text)</label><textarea name="body" style="min-height:160px;">'+AC.esc(ct.body||'')+'</textarea></div>'+
+      '<div class="f"><label>Resource / download URL (optional)</label><input type="url" name="resource_url" value="'+AC.esc(ct.resource_url||'')+'"></div>'+
+      '<div class="f"><div class="f-check"><input type="checkbox" id="free" name="is_free" '+(l.is_free?'checked':'')+'><label for="free">Free preview lesson</label></div></div>';
+    AC.openEditor({ wide:true, title:l.id?'Edit Lesson':'New Lesson', body:body, saveLabel:l.id?'Save lesson':'Add lesson',
+      onSave:function(v){
+        if(!v.title){ AC.toast('Title required','err'); return false; }
+        function saveContent(lessonId){ return AC.sb.from('course_lesson_content').upsert({lesson_id:lessonId,content:{format:'lesson',body:v.body||'',resource_url:v.resource_url||''}},{onConflict:'lesson_id'}); }
+        if(l.id){
+          return AC.update('course_lessons',l.id,{title:v.title,duration:v.duration||null,type:v.type,summary:v.summary||null,is_free:!!v.is_free}).then(function(r){
+            if(r.error){ AC.toast(r.error.message,'err'); return false; } return saveContent(l.id).then(function(result){if(result.error){AC.toast('Lesson metadata saved, but content failed: '+result.error.message,'err');return false;} AC.toast('Lesson saved'); loadMods(); return true; }); });
+        }
+        return AC.list('course_lessons',{eq:{module_id:moduleId}}).then(function(rr){ var pos=(rr.data||[]).length;
+          return AC.insert('course_lessons',{module_id:moduleId,course_id:current.id,title:v.title,duration:v.duration||null,type:v.type,summary:v.summary||null,is_free:!!v.is_free,position:pos,slug:AC.slugify(v.title)}).then(function(r){
+            if(r.error){ AC.toast(r.error.message,'err'); return false; } return saveContent(r.data.id).then(function(result){if(result.error){l={id:r.data.id};AC.toast('Lesson created, but content failed: '+result.error.message+'. Save again to retry.','err');return false;} AC.toast('Lesson added'); loadMods(); return true; }); }); });
+      }
+    });
+  }
+  </script>
+<script src="js/maintenance.js?v=20260906"></script></body>
+</html>

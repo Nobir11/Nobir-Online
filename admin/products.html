@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base href="/">
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Products | Nobir Hossen Admin</title>
+  <link rel="icon" href="/assets/nobir-favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/assets/nobir-favicon.png"><rect width=%22100%22 height=%22100%22 rx=%2225%22 fill=%22%23ff6b00%22/><text y=%2272%22 x=%2226%22 font-size=%2262%22 font-family=%22sans-serif%22 font-weight=%22900%22 fill=%22white%22>N</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Outfit:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="admin.css" />
+  <link rel="stylesheet" href="admin-premium-2026.css?v=20260903" />
+  <link rel="stylesheet" href="admin-new-version.css?v=3">
+<link rel="stylesheet" href="admin-publishing.css?v=20260908"></head>
+<body>
+  <div class="adm-shell">
+    <aside class="adm-side" id="side"></aside>
+    <main class="adm-main">
+      <div class="adm-top">
+        <div style="display:flex;align-items:center;gap:14px;">
+          <button class="adm-burger" id="burger" aria-label="Menu"><i data-lucide="menu"></i></button>
+          <div><h1>Products</h1><div class="sub">Digital products and downloads</div></div>
+        </div>
+        <button class="btn btn-p btn-sm" id="newBtn"><i data-lucide="plus" style="width:16px;height:16px;"></i> New Product</button>
+      </div>
+      <div class="adm-body">
+        <div class="toolbar">
+          <div class="search"><i data-lucide="search"></i><input id="q" placeholder="Search products…"></div>
+          <select id="fStatus"><option value="">All status</option><option value="published">Published</option><option value="draft">Draft</option><option value="archived">Archived</option></select>
+          <select id="fAccess"><option value="">All</option><option value="free">Free</option><option value="paid">Paid</option></select>
+          <div class="spacer"></div>
+        </div>
+        <div class="tbl-wrap"><table class="tbl">
+          <thead><tr><th>Product</th><th class="hide-sm">Category</th><th>Price</th><th>Status</th><th class="hide-sm">Views</th><th></th></tr></thead>
+          <tbody id="rows"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
+        </table></div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/vendor/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script>if(!window.supabase){document.write('<script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"><\/script>');}</script>
+  <script src="js/supabase.js"></script><script src="js/auth.js"></script><script src="admin-core.js"></script><script src="js/publishing-fields.js?v=20260908"></script>
+  <script>
+  AC.init({active:'products'}).then(function(p){ if(!p) return; load(); });
+  var rowsEl=document.getElementById('rows'), data=[];
+  function price(p){ if(p.access==='free'||Number(p.price)===0) return '<span class="badge2 b-free">Free</span>'; return '<b>$'+Number(p.price)+'</b>'+(p.original_price?' <s style="color:var(--muted)">$'+Number(p.original_price)+'</s>':''); }
+  function render(){
+    var q=document.getElementById('q').value.toLowerCase(), fs=document.getElementById('fStatus').value, fa=document.getElementById('fAccess').value;
+    var list=data.filter(function(b){ return (!fs||b.status===fs)&&(!fa||b.access===fa)&&(!q||(b.title||'').toLowerCase().indexOf(q)>=0); });
+    if(!list.length){ rowsEl.innerHTML='<tr><td colspan="6" class="empty"><i data-lucide="package"></i><div>No products yet. Click “New Product”.</div></td></tr>'; AC.icons(); return; }
+    rowsEl.innerHTML=list.map(function(b){
+      var cover=b.cover_url?'<img class="thumb" src="'+AC.esc(b.cover_url)+'" alt="">':'<div class="thumb-mark">'+AC.esc((b.title||'P').charAt(0))+'</div>';
+      return '<tr><td><div style="display:flex;align-items:center;gap:11px;">'+cover+'<div><div class="t-title">'+AC.esc(b.title)+(b.featured?' <i data-lucide="star" style="width:13px;height:13px;color:var(--p);fill:var(--p);"></i>':'')+'</div><div class="t-sub">/'+AC.esc(b.slug||'')+'</div></div></div></td>'+
+        '<td class="hide-sm">'+AC.esc(b.category||'-')+'</td><td>'+price(b)+'</td><td><span class="badge2 b-'+b.status+'">'+b.status+'</span></td><td class="hide-sm">'+(b.views||0)+'</td>'+
+        '<td><div class="row-actions"><button class="btn-icon" data-edit="'+b.id+'"><i data-lucide="pencil"></i></button><button class="btn-icon" data-archive="'+b.id+'"><i data-lucide="archive"></i></button></div></td></tr>';
+    }).join(''); AC.icons();
+  }
+  function load(){ AC.list('products',{order:'sort_order',asc:true}).then(function(r){ if(r.error){AC.toast(r.error.message,'err');rowsEl.innerHTML='<tr><td colspan="6" class="empty">Products could not load. Please retry.</td></tr>';return;}data=(r.data||[]).sort(function(a,c){return (a.sort_order-c.sort_order)||0;}); render(); }); }
+  document.getElementById('q').addEventListener('input',AC.debounce(render,200));
+  document.getElementById('fStatus').addEventListener('change',render);
+  document.getElementById('fAccess').addEventListener('change',render);
+  document.getElementById('newBtn').addEventListener('click',function(){ editor(null); });
+  rowsEl.addEventListener('click',function(e){
+    var ed=e.target.closest('[data-edit]'), dl=e.target.closest('[data-archive]');
+    if(ed) editor(data.filter(function(x){return x.id===ed.getAttribute('data-edit');})[0]);
+    if(dl){ var b=data.filter(function(x){return x.id===dl.getAttribute('data-archive');})[0];
+      AC.confirm('Archive “'+(b.title||'')+'”? It can be restored later.').then(function(ok){ if(!ok) return; AC.update('products',b.id,{status:'archived'}).then(function(r){ if(r.error) return AC.toast(r.error.message,'err'); AC.toast('Product archived'); load(); }); }); }
+  });
+  function editor(b){
+    b=b||{};let uploading=0;function tracked(file,folder){uploading++;return AC.uploadFile(file,folder).finally(()=>uploading--);}
+    var body='<div class="f"><label>Title</label><input type="text" name="title" value="'+AC.esc(b.title||'')+'" required></div>'+
+      '<div class="f"><label>Slug</label><input type="text" name="slug" value="'+AC.esc(b.slug||'')+'"></div>'+
+      '<div class="f"><label>Description</label><textarea name="description" style="min-height:90px;">'+AC.esc(b.description||'')+'</textarea></div>'+
+      '<div class="f"><label>Cover image (16:9)</label><div class="up"><img class="prev" id="cprev" src="'+AC.esc(b.cover_url||'')+'" alt=""><input type="file" id="cfile" accept="image/*"></div><input type="hidden" name="cover_url" value="'+AC.esc(b.cover_url||'')+'"><p class="hint">Recommended: 1600 × 900 px. Other image sizes are safely cropped to 16:9 on every public card.</p></div>'+
+      NHFields.section('products',b.display_section||'') +
+      '<div class="f-row"><div class="f"><label>Primary button text</label><input type="text" name="primary_button_label" maxlength="50" value="'+AC.esc(b.primary_button_label||'')+'" placeholder="Download Free / Buy Now"><p class="hint">Leave blank to use the automatic free or paid label.</p></div>'+
+      '<div class="f"><label>Details button text</label><input type="text" name="details_button_label" maxlength="50" value="'+AC.esc(b.details_button_label||'View Details')+'" placeholder="View Details"></div></div>'+
+      '<div class="f-row"><div class="f"><div class="f-check"><input type="checkbox" id="showPrimary" name="show_primary_button" '+(b.show_primary_button!==false?'checked':'')+'><label for="showPrimary">Show primary action button</label></div></div>'+
+      '<div class="f"><div class="f-check"><input type="checkbox" id="showDetails" name="show_details_button" '+(b.show_details_button!==false?'checked':'')+'><label for="showDetails">Show details button</label></div></div></div>'+
+      '<div class="f-row">'+NHFields.category('products',b.category||'')+''+
+      '<div class="f"><label>Access</label><select name="access"><option value="free"'+(b.access==='free'||!b.access?' selected':'')+'>Free</option><option value="paid"'+(b.access==='paid'?' selected':'')+'>Paid</option></select></div></div>'+
+      '<div class="f-row"><div class="f"><label>Price ($)</label><input type="number" name="price" step="0.01" min="0" value="'+(b.price!=null?b.price:0)+'"></div>'+
+      '<div class="f"><label>Original price ($)</label><input type="number" name="original_price" step="0.01" min="0" value="'+(b.original_price!=null?b.original_price:'')+'"></div></div>'+
+      '<div class="f"><label>External / buy link</label><input type="url" name="external_url" value="'+AC.esc(b.external_url||'')+'"><div class="hint">Gumroad, Beacons, Drive, etc.</div></div>'+
+      '<div class="f"><label>Direct download link</label><input type="url" name="download_url" value="'+AC.esc(b.download_url||'')+'"></div>'+
+      '<div class="f"><label>Free product file (public upload)</label><div class="up"><span class="t-sub" id="fname">'+(b.file_path?AC.esc(b.file_path.split("/").pop()):'No file')+'</span><input type="file" id="pfile"></div><input type="hidden" name="file_path" value="'+AC.esc(b.file_path||'')+'"></div>'+
+      '<div class="f-row"><div class="f"><label>Status</label><select name="status"><option value="published"'+(b.status==='published'||!b.status?' selected':'')+'>Published</option><option value="draft"'+(b.status==='draft'?' selected':'')+'>Draft</option><option value="archived"'+(b.status==='archived'?' selected':'')+'>Archived</option></select></div>'+
+      '<div class="f"><label>Sort order</label><input type="number" name="sort_order" value="'+(b.sort_order||0)+'"></div></div>'+
+      '<div class="f"><div class="f-check"><input type="checkbox" id="feat" name="featured" '+(b.featured?'checked':'')+'><label for="feat">Featured product</label></div></div>';
+    AC.openEditor({ wide:true, title:b.id?'Edit Product':'New Product', body:body+NHFields.extra('products',b.nh_details||{}), saveLabel:b.id?'Save changes':'Create product',
+      onReady:function(form){
+        var t=form.querySelector('[name=title]'), s=form.querySelector('[name=slug]');
+        t.addEventListener('input',function(){ if(!s.value||s.dataset.auto){ s.value=AC.slugify(t.value); s.dataset.auto='1'; } });
+        s.addEventListener('input',function(){ s.dataset.auto=''; });
+        form.querySelector('#cfile').addEventListener('change',function(e){ var f=e.target.files[0]; if(!f) return;if(!/^image\/(png|jpeg|webp|gif)$/.test(f.type)||f.size>10*1024*1024)return AC.toast('Choose PNG, JPEG, WebP or GIF up to 10 MB.','err'); AC.toast('Uploading…','info');
+          tracked(f,'products').then(function(u){ form.querySelector('[name=cover_url]').value=u.url; form.querySelector('#cprev').src=u.url; AC.toast('Image uploaded'); }).catch(function(err){ AC.toast(err.message,'err'); }); });
+        form.querySelector('#pfile').addEventListener('change',function(e){ var f=e.target.files[0]; if(!f) return;if(form.querySelector('[name=access]').value==='paid')return AC.toast('Upload paid downloads to your checkout provider. This media bucket is public.','err'); AC.toast('Uploading file…','info');
+          tracked(f,'products/files').then(function(u){ form.querySelector('[name=file_path]').value=u.path; form.querySelector('#fname').textContent=f.name; AC.toast('File uploaded'); }).catch(function(err){ AC.toast(err.message,'err'); }); });
+      },
+      canClose:()=>!uploading,
+      onSave:function(v){
+        if(uploading)throw Error('Wait for the upload to finish before saving.');
+        if(v.access!=='free'&&!/^https:\/\//i.test(v.external_url||''))throw Error('Paid products need an HTTPS checkout URL. Use your existing Gumroad or Beacons checkout.');
+        if(v.status==='published'&&v.access==='free'&&v.show_primary_button&&!v.download_url&&!v.file_path&&!v.external_url)throw Error('A published free product needs a direct download link, uploaded file, or external resource link.');
+        if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(v.slug||AC.slugify(v.title)))throw Error('Use lowercase letters, numbers and hyphens for the slug.');
+        if(!v.title){ AC.toast('Title is required','err'); return false; }
+        var row={ nh_details:NHFields.read(v,b.nh_details,'products'), title:v.title, slug:v.slug||AC.slugify(v.title), description:v.description||null, cover_url:v.cover_url||null,
+          display_section:v.display_section||null,category:v.category||null, access:v.access, price:Number(v.price||0), original_price:v.original_price?Number(v.original_price):null,
+          external_url:v.external_url||null, download_url:v.download_url||null, file_path:v.file_path||null,
+          primary_button_label:(v.primary_button_label||'').trim()||null, details_button_label:(v.details_button_label||'').trim()||'View Details',
+          show_primary_button:!!v.show_primary_button, show_details_button:!!v.show_details_button,
+          status:v.status, featured:!!v.featured, sort_order:Number(v.sort_order||0) };
+        var op=b.id?AC.update('products',b.id,row):AC.insert('products',row);
+        return op.then(function(r){ if(r.error){ AC.toast(r.error.message,'err'); return false; } AC.toast(b.id?'Product saved':'Product created'); load(); return true; });
+      }
+    });
+  }
+  </script>
+<script src="js/maintenance.js?v=20260906"></script></body>
+</html>

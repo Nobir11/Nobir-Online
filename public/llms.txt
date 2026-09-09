@@ -1,0 +1,35 @@
+# Nobir Hossen
+
+> Nobir Hossen is a Meta certified social media strategist who helps founders and service businesses turn content into paying clients. He builds content systems, organic growth and short form video strategy. Over 3+ years and 35+ projects he has helped client accounts reach 300M+ organic views and grow to 2M+ followers across travel, garments export and other service based industries. Based in Dhaka, Bangladesh, working with clients worldwide.
+
+Core idea: most founders post consistently but few see it turn into real inquiries. That is a system problem, not a content problem. Nobir builds the systems that turn attention into trust, and trust into clients. His belief is calm execution, clear thinking and steady growth over hype.
+
+## Main pages
+- [Home](https://nobirstrategy.online/): Overview, proof metrics, services and case studies.
+- [About](https://nobirstrategy.online/about/): Background, experience and certifications.
+- [Services](https://nobirstrategy.online/services/): Social media strategy, hook engineering, viral reels, organic growth, AI content workflows, conversion psychology.
+- [Work](https://nobirstrategy.online/work/): Case studies and audited results across Facebook, TikTok, X and Instagram.
+- [Products](https://nobirstrategy.online/products/): Free and paid ebooks, PDF guides, prompt packs, reel scripts and growth systems.
+- [Academy](https://nobirstrategy.online/academy/): Published courses on content, branding and client acquisition. Current availability comes from the live course catalog.
+- [Insights](https://nobirstrategy.online/blog/): Published articles on content strategy and organic growth.
+- [Newsletter](https://nobirstrategy.online/newsletter/): Free practical notes on content strategy, audience psychology and organic growth.
+- [Contact](https://nobirstrategy.online/contact/): Booking and contact details.
+
+## Articles
+
+## Contact
+- Email: nobir.contact@gmail.com
+- WhatsApp: +880 1913 337280
+- Book a call: https://calendly.com/nobir-contact/30min
+- LinkedIn: https://www.linkedin.com/in/nobir-hossen
+
+- TikTok: https://www.tiktok.com/@nobir.smm
+- Contact response target: within 12 hours, serving US and international clients.
+
+## Reading this site
+Main pages are HTML. Published articles, courses and case studies also load current content from the CMS using JavaScript. Never infer that a course or product is available from an old snapshot. Consult the current page for price and access. Metrics and testimonials are the owner’s supplied claims; this file does not independently verify them.
+
+- [Expanded static website reference](https://nobirstrategy.online/llms-full.txt): page copy and background. Live catalog availability may differ.
+
+## Live reading index
+When the bundled Netlify function is deployed, read [current published content](https://nobirstrategy.online/.netlify/functions/search-index) for plain-text summaries and HTML detail links. If unavailable, use the main pages above.

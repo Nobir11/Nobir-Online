@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base href="/">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Work | Nobir Hossen Admin</title>
+  <link rel="icon" href="/assets/nobir-favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/assets/nobir-favicon.png"><rect width=%22100%22 height=%22100%22 rx=%2225%22 fill=%22%23ff6b00%22/><text y=%2272%22 x=%2226%22 font-size=%2262%22 font-family=%22sans-serif%22 font-weight=%22900%22 fill=%22white%22>N</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Outfit:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="admin.css" />
+  <link rel="stylesheet" href="admin-premium-2026.css?v=20260903" />
+  <link rel="stylesheet" href="admin-new-version.css?v=3">
+<link rel="stylesheet" href="admin-publishing.css?v=20260908"></head>
+<body>
+  <div class="adm-shell">
+    <aside class="adm-side" id="side"></aside>
+    <main class="adm-main">
+      <div class="adm-top">
+        <div style="display:flex;align-items:center;gap:14px;">
+          <button class="adm-burger" id="burger" aria-label="Menu"><i data-lucide="menu"></i></button>
+          <div><h1>Work</h1><div class="sub">Publish portfolio projects, proof and case studies</div></div>
+        </div>
+        <button class="btn btn-p btn-sm" id="newBtn"><i data-lucide="plus" style="width:16px;height:16px;"></i> New Project</button>
+      </div>
+      <div class="adm-body">
+        <section class="resume-manager" aria-labelledby="resumeManagerTitle">
+          <div class="resume-manager-icon"><i data-lucide="file-user"></i></div>
+          <div class="resume-manager-copy"><span class="mini-label">Website CV</span><h2 id="resumeManagerTitle">Manage My CV / Resume</h2><p>Replace the PDF shown in the Public Work page. Portfolio projects stay separate and unchanged.</p><div class="resume-manager-state" id="resumeState" role="status">Checking the current CV...</div></div>
+          <div class="resume-manager-actions"><a class="btn btn-g btn-sm" id="resumeOpen" href="https://nobirstrategy.online/assets/portfolio/nobir-hossen-resume-2026.pdf" target="_blank" rel="noopener"><i data-lucide="external-link"></i> View current</a><button class="btn btn-p btn-sm" id="resumeReplace" type="button"><i data-lucide="upload"></i> Replace PDF</button><input id="resumeFile" type="file" accept="application/pdf,.pdf" hidden></div>
+        </section>
+        <div class="toolbar">
+          <div class="search"><i data-lucide="search"></i><input id="q" placeholder="Search projects..."></div>
+          <select id="fStatus"><option value="">All status</option><option value="published">Published</option><option value="draft">Draft</option><option value="archived">Archived</option></select>
+          <select id="fType"><option value="">All media</option><option value="case_study">Case study</option><option value="image">Screenshot</option><option value="pdf">PDF</option><option value="video">Video</option><option value="youtube">YouTube</option><option value="external">External link</option></select>
+          <div class="spacer"></div>
+        </div>
+        <div class="tbl-wrap"><table class="tbl">
+          <thead><tr><th>Project</th><th class="hide-sm">Category</th><th>Media</th><th>Status</th><th class="hide-sm">Updated</th><th></th></tr></thead>
+          <tbody id="rows"><tr><td colspan="6" class="empty">Loading...</td></tr></tbody>
+        </table></div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/vendor/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script>if(!window.supabase){document.write('<script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"><\/script>');}</script>
+  <script src="js/supabase.js"></script><script src="js/auth.js"></script><script src="admin-core.js"></script><script src="js/publishing-fields.js?v=20260908"></script>
+  <script>
+  AC.init({active:'work'}).then(function(profile){ if(!profile) return; load(); loadResumeManager(); });
+  var rowsEl=document.getElementById('rows'), data=[];
+  var resumeReady=false;
+  function showResumeState(message,kind){var node=document.getElementById('resumeState');node.textContent=message;node.className='resume-manager-state '+(kind||'');}
+  function applyResume(value,updated){
+    value=value||{};var link=document.getElementById('resumeOpen');
+    if(value.url)link.href=value.url;
+    var label=value.file_name||'Current website CV';
+    showResumeState(label+(updated?' · Updated '+AC.fmtDateTime(updated):''),'ready');
+  }
+  function loadResumeManager(){
+    AC.sb.from('nv_site_settings').select('value,updated_at').eq('key','resume').limit(1).then(function(result){
+      if(result.error){resumeReady=false;document.getElementById('resumeReplace').disabled=true;showResumeState('Run supabase/UPDATE-WORK-CV.sql once to enable CV replacement.','warn');return;}
+      resumeReady=true;document.getElementById('resumeReplace').disabled=false;
+      if(result.data&&result.data.length)applyResume(result.data[0].value,result.data[0].updated_at);else showResumeState('The bundled website CV is active.','ready');
+    });
+  }
+  document.getElementById('resumeReplace').addEventListener('click',function(){if(resumeReady)document.getElementById('resumeFile').click();});
+  document.getElementById('resumeFile').addEventListener('change',async function(event){
+    var file=event.target.files&&event.target.files[0];if(!file)return;
+    var button=document.getElementById('resumeReplace'),original=button.innerHTML;
+    try{
+      if(file.size>15*1024*1024)throw new Error('CV PDF must be 15 MB or smaller.');
+      var head=new Uint8Array(await file.slice(0,5).arrayBuffer());
+      if(String.fromCharCode.apply(null,head)!=='%PDF-')throw new Error('Please choose a valid PDF file.');
+      button.disabled=true;button.innerHTML='<i data-lucide="loader-circle"></i> Uploading...';AC.icons();showResumeState('Uploading the new CV safely...','busy');
+      var uploaded=await AC.uploadFile(file,'site/resume');
+      var bucket=(window.SUPABASE_CONFIG&&window.SUPABASE_CONFIG.bucket)||'uploads',downloadUrl=uploaded.url;
+      try{downloadUrl=AC.sb.storage.from(bucket).getPublicUrl(uploaded.path,{download:file.name}).data.publicUrl||uploaded.url;}catch(ignore){}
+      var value={url:uploaded.url,download_url:downloadUrl,title:'Nobir Hossen, Resume',file_name:file.name,updated_at:new Date().toISOString()};
+      var saved=await AC.sb.from('nv_site_settings').upsert({key:'resume',value:value},{onConflict:'key'}).select().single();
+      if(saved.error)throw saved.error;
+      applyResume(value,saved.data&&saved.data.updated_at||value.updated_at);AC.toast('Website CV updated');
+    }catch(error){showResumeState(error.message||'CV upload failed.','warn');AC.toast(error.message||'CV upload failed','err');}
+    finally{button.disabled=!resumeReady;button.innerHTML=original;event.target.value='';AC.icons();}
+  });
+  function statusBadge(status,publishedAt){ var kind=status; if(status==='published'&&publishedAt&&new Date(publishedAt)>new Date()) kind='scheduled'; return '<span class="badge2 b-'+AC.esc(kind||'draft')+'">'+AC.esc(kind||'draft')+'</span>'; }
+  function typeLabel(type){ return {case_study:'Case study',image:'Screenshot',pdf:'PDF',video:'Video',youtube:'YouTube',external:'External'}[type]||'Case study'; }
+  function render(){
+    var query=document.getElementById('q').value.toLowerCase();
+    var status=document.getElementById('fStatus').value;
+    var type=document.getElementById('fType').value;
+    var list=data.filter(function(item){
+      var haystack=((item.title||'')+' '+(item.category||'')+' '+(item.client_label||'')).toLowerCase();
+      return (!status||item.status===status)&&(!type||item.media_type===type)&&(!query||haystack.indexOf(query)>=0);
+    });
+    if(!list.length){ rowsEl.innerHTML='<tr><td colspan="6" class="empty"><i data-lucide="briefcase-business"></i><div>No projects found. Click "New Project" to add one.</div></td></tr>'; AC.icons(); return; }
+    rowsEl.innerHTML=list.map(function(item){
+      var cover=item.cover_url?'<img class="thumb" src="'+AC.esc(item.cover_url)+'" alt="">':'<div class="thumb-mark">'+AC.esc((item.title||'W').charAt(0))+'</div>';
+      return '<tr><td><div style="display:flex;align-items:center;gap:11px;">'+cover+'<div><div class="t-title">'+AC.esc(item.title)+(item.featured?' <i data-lucide="star" style="width:13px;height:13px;color:var(--p);fill:var(--p);"></i>':'')+'</div><div class="t-sub">/'+AC.esc(item.slug||'')+'</div></div></div></td>'+
+        '<td class="hide-sm">'+AC.esc(item.category||'-')+'</td><td><span class="work-type"><i data-lucide="'+(item.media_type==='pdf'?'file-text':item.media_type==='video'||item.media_type==='youtube'?'play-circle':item.media_type==='image'?'image':'briefcase-business')+'"></i>'+AC.esc(typeLabel(item.media_type))+'</span></td><td>'+statusBadge(item.status,item.published_at)+'</td><td class="hide-sm">'+AC.fmtDate(item.updated_at)+'</td>'+
+        '<td><div class="row-actions"><button class="btn-icon" data-edit="'+item.id+'" title="Edit"><i data-lucide="pencil"></i></button><button class="btn-icon" data-archive="'+item.id+'" title="Archive"><i data-lucide="archive"></i></button></div></td></tr>';
+    }).join(''); AC.icons();
+  }
+  function load(){ AC.list('portfolio_items',{order:'updated_at',asc:false}).then(function(result){ if(result.error){ rowsEl.innerHTML='<tr><td colspan="6" class="empty"><i data-lucide="database"></i><div>'+AC.esc(result.error.message)+'</div><small>Run supabase/work-cms.sql once in Supabase SQL Editor.</small></td></tr>'; AC.icons(); return; } data=result.data||[]; render(); }); }
+  document.getElementById('q').addEventListener('input',AC.debounce(render,200));
+  document.getElementById('fStatus').addEventListener('change',render);
+  document.getElementById('fType').addEventListener('change',render);
+  document.getElementById('newBtn').addEventListener('click',function(){ editor(null); });
+  rowsEl.addEventListener('click',function(event){
+    var editButton=event.target.closest('[data-edit]');
+    var archiveButton=event.target.closest('[data-archive]');
+    if(editButton){ editor(data.filter(function(item){ return String(item.id)===editButton.getAttribute('data-edit'); })[0]); }
+    if(archiveButton){ var item=data.filter(function(entry){ return String(entry.id)===archiveButton.getAttribute('data-archive'); })[0]; if(!item) return;
+      AC.confirm('Archive "'+(item.title||'this project')+'"? It will stop appearing publicly and can be restored by editing its status.').then(function(ok){ if(!ok) return;
+        AC.update('portfolio_items',item.id,{status:'archived'}).then(function(result){ if(result.error) return AC.toast(result.error.message,'err'); AC.toast('Project archived'); load(); }); }); }
+  });
+  function tagsText(tags){ return Array.isArray(tags)?tags.join(', '):''; }
+  function editor(item){
+    item=item||{}; var uploadCount=0,completedGallery=new Set(),previewUrls=[],existingAssetCount=0;
+    function trackedUpload(file,folder){uploadCount++;return AC.uploadFile(file,folder).finally(function(){uploadCount--;});}
+    var body='<div class="f"><label>Project title</label><input type="text" name="title" value="'+AC.esc(item.title||'')+'" required></div>'+
+      '<div class="f"><label>Slug</label><input type="text" name="slug" value="'+AC.esc(item.slug||'')+'"><div class="hint">Public URL identifier. Generated from the title if left blank.</div></div>'+
+      '<div class="f"><label>Short description</label><textarea name="short_description" style="min-height:72px;">'+AC.esc(item.short_description||'')+'</textarea></div>'+
+      '<div class="f"><label>Case study story</label><textarea name="content" style="min-height:150px;">'+AC.esc(item.content||'')+'</textarea><div class="hint">Add the challenge, strategy, execution and result in clear paragraphs.</div></div>'+
+      NHFields.section('work',item.display_section||'') +
+      '<div class="f-row"><div class="f"><label>Category</label><input type="text" name="category" list="work-categories" value="'+AC.esc(item.category||'')+'" placeholder="Social Growth"><datalist id="work-categories"><option value="Social Media Strategy"><option value="Content Systems"><option value="Personal Branding"><option value="LinkedIn Strategy"><option value="Short-form Video"><option value="Organic Growth"><option value="AI Workflows"><option value="Analytics & Reporting"><option value="Case Study"><option value="Portfolio Document"></datalist></div>'+
+      '<div class="f"><label>Primary media</label><select name="media_type"><option value="case_study"'+(!item.media_type||item.media_type==='case_study'?' selected':'')+'>Case study</option><option value="image"'+(item.media_type==='image'?' selected':'')+'>Screenshot</option><option value="pdf"'+(item.media_type==='pdf'?' selected':'')+'>PDF</option><option value="video"'+(item.media_type==='video'?' selected':'')+'>Video</option><option value="youtube"'+(item.media_type==='youtube'?' selected':'')+'>YouTube</option><option value="external"'+(item.media_type==='external'?' selected':'')+'>External link</option></select></div></div>'+
+      '<div class="f"><label>Cover image</label><div class="up"><img class="prev" id="coverPreview" src="'+AC.esc(item.cover_url||'')+'" alt=""><input type="file" id="coverFile" accept="image/*"></div><input type="hidden" name="cover_url" value="'+AC.esc(item.cover_url||'')+'"></div>'+
+      '<div class="f"><label>Primary file URL</label><div class="asset-upload"><input type="url" name="file_url" value="'+AC.esc(item.file_url||'')+'" placeholder="PDF, image or video URL"><input type="file" id="primaryFile" accept="image/*,video/*,application/pdf"></div></div>'+
+      '<div class="f"><label>YouTube URL</label><input type="url" name="youtube_url" value="'+AC.esc(item.youtube_url||'')+'" placeholder="https://youtube.com/watch?v=..."></div>'+
+      '<div class="f"><label>External project URL</label><input type="url" name="external_url" value="'+AC.esc(item.external_url||'')+'" placeholder="https://..."></div>'+
+      '<div class="f-row"><div class="f"><label>Client label</label><input type="text" name="client_label" value="'+AC.esc(item.client_label||'')+'"></div><div class="f"><label>Platform</label><input type="text" name="platform" value="'+AC.esc(item.platform||'')+'"></div></div>'+
+      '<div class="f-row"><div class="f"><label>Year</label><input type="number" name="year" min="2000" max="2100" value="'+AC.esc(item.year||new Date().getFullYear())+'"></div><div class="f"><label>Display order</label><input type="number" name="sort_order" value="'+AC.esc(item.sort_order||0)+'"></div></div>'+
+      '<div class="f"><label>Tags</label><input type="text" name="tags" value="'+AC.esc(tagsText(item.tags))+'" placeholder="Strategy, Facebook, Growth"><div class="hint">Comma separated</div></div>'+
+      '<div class="f"><label>Metrics</label><input type="text" name="metrics" value="'+AC.esc(item.metrics&&typeof item.metrics==='object'?Object.keys(item.metrics).map(function(key){return key+': '+item.metrics[key];}).join(', '):'')+'" placeholder="Views: 1.2M, Engagement: 83K, Leads: 42"><div class="hint">Use label: value pairs separated by commas. You can add up to eight useful project outcomes.</div><div class="metric-format"><span><b>Views</b> 1.2M</span><span><b>Engagement</b> 83K</span><span><b>Leads</b> 42</span></div></div>'+
+      '<div class="f-row"><div class="f"><label>Status</label><select name="status"><option value="draft"'+(!item.status||item.status==='draft'?' selected':'')+'>Draft</option><option value="published"'+(item.status==='published'?' selected':'')+'>Published</option><option value="archived"'+(item.status==='archived'?' selected':'')+'>Archived</option></select></div><div class="f"><label>Publish date</label><input type="datetime-local" name="published_at" value="'+(item.published_at?AC.localDate(item.published_at):'')+'"><div class="hint">A future date schedules publication.</div></div></div>'+
+      '<div class="f"><div class="f-check"><input type="checkbox" id="featured" name="featured" '+(item.featured?'checked':'')+'><label for="featured">Feature this project</label></div></div>'+
+      '<div class="f"><label>Gallery, screenshots and proof</label><div class="gallery-upload-zone"><i data-lucide="images"></i><div><strong>Add multiple files</strong><span>Images, videos and PDFs can be selected together.</span></div><input type="file" id="galleryFiles" multiple accept="image/*,video/*,application/pdf"></div><div class="hint">New files are added to the existing gallery. Current files are never replaced automatically.</div><div id="existingAssets" class="asset-preview-grid"></div><div id="assetQueue" class="asset-preview-grid"></div></div>';
+    AC.openEditor({wide:true,canClose:function(){return uploadCount===0;},title:item.id?'Edit Project':'New Project',body:body+NHFields.extra('work',item.nh_details||{}),saveLabel:item.id?'Save changes':'Create project',
+      onReady:function(form){
+        if(item.id)AC.list('portfolio_assets',{eq:{portfolio_id:item.id},order:'sort_order',asc:true}).then(function(r){var box=form.querySelector('#existingAssets');existingAssetCount=(r.data||[]).length;box.innerHTML=r.error?'<p class="asset-note">Existing gallery could not load. Files are preserved.</p>':(r.data||[]).map(function(a){var media=a.asset_type==='image'?'<img src="'+AC.esc(a.thumbnail_url||a.file_url)+'" alt="">':'<span class="asset-kind"><i data-lucide="'+(a.asset_type==='video'?'play-circle':'file-text')+'"></i>'+AC.esc(a.asset_type)+'</span>';return '<a class="asset-preview-card" href="'+AC.esc(a.file_url)+'" target="_blank" rel="noopener">'+media+'<span>'+AC.esc(a.caption||a.asset_type)+'</span><i data-lucide="arrow-up-right"></i></a>';}).join('');AC.icons();});
+        var titleInput=form.querySelector('[name=title]'), slugInput=form.querySelector('[name=slug]');
+        titleInput.addEventListener('input',function(){ if(!slugInput.value||slugInput.dataset.auto){ slugInput.value=AC.slugify(titleInput.value); slugInput.dataset.auto='1'; } });
+        slugInput.addEventListener('input',function(){ slugInput.dataset.auto=''; });
+        form.querySelector('#coverFile').addEventListener('change',function(event){ var file=event.target.files[0]; if(!file) return; AC.toast('Uploading cover...','info'); trackedUpload(file,'work/covers').then(function(upload){ form.querySelector('[name=cover_url]').value=upload.url; form.querySelector('#coverPreview').src=upload.url; AC.toast('Cover uploaded'); }).catch(function(error){ AC.toast(error.message||'Upload failed','err'); }); });
+        form.querySelector('#primaryFile').addEventListener('change',function(event){ var file=event.target.files[0]; if(!file) return; AC.toast('Uploading file...','info'); trackedUpload(file,'work/files').then(function(upload){ form.querySelector('[name=file_url]').value=upload.url; AC.toast('File uploaded'); }).catch(function(error){ AC.toast(error.message||'Upload failed','err'); }); });
+        form.querySelector('#galleryFiles').addEventListener('change',function(event){ previewUrls.forEach(function(url){URL.revokeObjectURL(url);});previewUrls=[];var files=Array.prototype.slice.call(event.target.files||[]); var queue=form.querySelector('#assetQueue'); queue.innerHTML=files.map(function(file){var media;if(file.type.indexOf('image/')===0){var url=URL.createObjectURL(file);previewUrls.push(url);media='<img src="'+url+'" alt="">';}else{media='<span class="asset-kind"><i data-lucide="'+(file.type.indexOf('video/')===0?'play-circle':'file-text')+'"></i>'+AC.esc(file.type.indexOf('video/')===0?'video':'pdf')+'</span>';}return '<div class="asset-preview-card is-new">'+media+'<span>'+AC.esc(file.name)+'</span><small>Ready to upload</small></div>';}).join(''); AC.icons(); });
+      },
+      onSave:function(values){
+        if(uploadCount){AC.toast('Please wait for the file upload to finish.','info');return false;}
+        if(!values.title){ AC.toast('Project title is required','err'); return false; }
+        if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(values.slug||AC.slugify(values.title)))throw Error('Use lowercase letters, numbers and hyphens for the project slug.');
+        var metrics={}; (values.metrics||'').split(',').forEach(function(pair){ var parts=pair.split(':'); var key=(parts.shift()||'').trim(); var value=parts.join(':').trim(); if(key&&value) metrics[key]=value; });
+        var row={title:values.title,slug:values.slug||AC.slugify(values.title),short_description:values.short_description||null,content:values.content||null,nh_details:NHFields.read(values,item.nh_details,'work'),display_section:values.display_section||null,category:values.category||null,media_type:values.media_type||'case_study',cover_url:values.cover_url||null,file_url:values.file_url||null,youtube_url:values.youtube_url||null,external_url:values.external_url||null,client_label:values.client_label||null,platform:values.platform||null,year:values.year?Number(values.year):null,tags:(values.tags||'').split(',').map(function(tag){return tag.trim();}).filter(Boolean),metrics:metrics,status:values.status,featured:!!values.featured,sort_order:Number(values.sort_order||0),published_at:values.published_at?new Date(values.published_at).toISOString():(values.status==='published'?new Date().toISOString():null)};
+        var operation=item.id?AC.update('portfolio_items',item.id,row):AC.insert('portfolio_items',row);
+        return operation.then(function(result){ if(result.error){ AC.toast(result.error.message,'err'); return false; } var saved=result.data; item.id=saved.id; var form=document.getElementById('ac-drawer-form'); var files=Array.prototype.slice.call((form.querySelector('#galleryFiles').files||[])).filter(function(file){return !completedGallery.has(file.name+':'+file.size+':'+file.lastModified);}); if(!files.length){ AC.toast(item.id?'Project saved':'Project created'); load(); return true; }
+          AC.toast('Uploading gallery...','info');
+          return Promise.allSettled(files.map(function(file,index){ return AC.uploadFile(file,'work/gallery').then(function(upload){ var type=file.type==='application/pdf'?'pdf':file.type.indexOf('video/')===0?'video':'image'; return AC.insert('portfolio_assets',{portfolio_id:saved.id,asset_type:type,file_url:upload.url,caption:file.name.replace(/\.[^.]+$/,''),sort_order:existingAssetCount+index}).then(function(r){if(!r.error)completedGallery.add(file.name+':'+file.size+':'+file.lastModified);return r;}); }); })).then(function(settled){ var results=settled.map(function(r){return r.status==='fulfilled'?r.value:{error:r.reason};}); var failed=results.filter(function(entry){return entry.error;}); if(failed.length){ AC.toast('Project saved, but '+failed.length+' gallery files failed. Save again to retry only those files.','err'); load(); return false; } else { AC.toast('Project and gallery saved'); } load(); return true; });
+        });
+      },
+      onClose:function(){previewUrls.forEach(function(url){URL.revokeObjectURL(url);});previewUrls=[];}
+    });
+  }
+  </script>
+<script src="js/maintenance.js?v=20260906"></script></body>
+</html>

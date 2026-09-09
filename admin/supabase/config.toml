@@ -1,0 +1,9 @@
+[functions.site-visit]
+verify_jwt = false
+
+[functions.public-cache-purge]
+verify_jwt = false
+
+# The handler validates the bearer token with Auth, then enforces nh_admin().
+[functions.admin-invite]
+verify_jwt = false

@@ -1,0 +1,32 @@
+# Server-rendered blog publishing. Deploy Functions using Netlify CLI (see guide).
+/blog-post.html /.netlify/functions/blog-article 200!
+/blog-post/ /.netlify/functions/blog-article 200!
+/blog-post /.netlify/functions/blog-article 200!
+/blog.html /.netlify/functions/blog-list 200!
+/blog/ /.netlify/functions/blog-list 200!
+/blog /.netlify/functions/blog-list 200!
+/sitemap.xml /.netlify/functions/blog-sitemap 200!
+
+# Dynamic landing pages published from the Admin dashboard.
+# A 200 rule is an internal rewrite, so the visitor keeps the /p/ URL.
+/p/:slug  /page.html?slug=:slug  200
+
+# Netlify Pretty URLs serves normal HTML pages such as about.html at /about/.
+# Do not add slash-removal redirects here. Netlify normalizes slash variants
+# before processing redirect rules, so those redirects can create a loop.
+
+# Retired static articles redirect to the live Insights catalog.
+/blog-hooks.html           /blog/  301
+/blog-hooks                /blog/  301
+/blog-organic-growth.html  /blog/  301
+/blog-organic-growth       /blog/  301
+/blog-reels.html           /blog/  301
+/blog-reels                /blog/  301
+/blog-ai-workflow.html     /blog/  301
+/blog-ai-workflow          /blog/  301
+/blog-trust.html           /blog/  301
+/blog-trust                /blog/  301
+/blog-brand.html           /blog/  301
+/blog-brand                /blog/  301
+/blog-metrics.html         /blog/  301
+/blog-metrics              /blog/  301
